@@ -22,7 +22,6 @@ namespace FitnessClubApp
             int nextId = 1;
             bool demoDataAdded = false;
 
-            // Зберігаємо попередню вправу лабораторної 9 на масиві double.
             double[] values = new double[100];
             int valueCount = 0;
 
@@ -106,7 +105,6 @@ namespace FitnessClubApp
             Console.WriteLine("Підсумок: кількість активних абонементів, строк яких завершується за 7 днів.");
         }
 
-        // Виводить лише заповнені записи, перебираючи масиви до count.
         static void ShowSubscriptions(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -130,7 +128,6 @@ namespace FitnessClubApp
             Console.WriteLine("Записів: {0}.", count);
         }
 
-        // Перевіряє місткість, збирає кожне поле окремо й передає готовий запис на збереження.
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId)
@@ -163,7 +160,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Записує усі паралельні поля в один індекс і лише після цього збільшує лічильник.
         static bool StoreSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string surname, int typeId,
@@ -188,7 +184,6 @@ namespace FitnessClubApp
             return true;
         }
 
-        // Додає шість прикладів без введення з клавіатури; дати рахуються від сьогодні.
         static void FillSampleData(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, ref bool demoDataAdded)
@@ -225,7 +220,6 @@ namespace FitnessClubApp
             Console.WriteLine("Додано 6 демонстраційних абонементів.");
         }
 
-        // Повертає кількість активних абонементів, що завершуються від сьогодні до сьомого дня включно.
         static int CountExpiringSubscriptions(DateTime[] startDates, int[] durationsMonths,
             bool[] isActive, int count)
         {
