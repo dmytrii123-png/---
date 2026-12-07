@@ -6,13 +6,13 @@ namespace FitnessClubApp
 {
     internal class Program
     {
-         const int CategoryCapacity = 20;
+        const int CategoryCapacity = 20;
         static int[] categoryIds = new int[CategoryCapacity];
         static string[] categoryNames = new string[CategoryCapacity];
         static bool[] categoryActive = new bool[CategoryCapacity];
         static int categoryCount = 0;
         static int nextCategoryId = 1;
-       
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -45,10 +45,10 @@ namespace FitnessClubApp
                     case "1":
                         ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
                         Pause();
-                        break; 
+                        break;
                     case "2":
                         AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                                        Capacity, ref count, ref nextId);
+                            Capacity, ref count, ref nextId);
                         Pause();
                         break;
                     case "3":
@@ -77,7 +77,7 @@ namespace FitnessClubApp
                         break;
                     case "9":
                         FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                                       Capacity, ref count, ref nextId, ref demoDataAdded);
+                            Capacity, ref count, ref nextId, ref demoDataAdded);
                         Pause();
                         break;
                     case "10":
@@ -128,6 +128,7 @@ namespace FitnessClubApp
             Console.WriteLine("12 — таблиця вартості за місяцями й типами");
             Console.WriteLine("13 — попередня вправа з масивом double (лабораторна 9)");
             Console.WriteLine("14 — довідка про програму");
+            Console.WriteLine("0 — вихід");
         }
 
         static void ShowAbout()
@@ -136,7 +137,8 @@ namespace FitnessClubApp
             Console.WriteLine("Головна сутність: абонемент.");
             Console.WriteLine("Поля: номер; прізвище клієнта; код типу абонемента; дата початку;");
             Console.WriteLine("кількість місяців; ціна; ознака активності.");
-            Console.WriteLine("Код типу поки вводиться числом вручну; довідник буде додано пізніше.");
+            Console.WriteLine("Тип абонемента вибирається з довідника категорій.");
+            Console.WriteLine("Зведена таблиця показує категорії за місяцями та підсумки по краях.");
             Console.WriteLine("Підсумок: кількість активних абонементів, строк яких завершується за 7 днів.");
             Console.WriteLine("Також можна знайти, змінити та видалити записи за їхнім номером.");
         }
@@ -150,14 +152,14 @@ namespace FitnessClubApp
                 return;
             }
 
-            Console.WriteLine("{0,4}{1,-24}{2,9}{3,12}{4,9}{5,14}{6,11}",
-                "No", "Прізвище", "Тип ID", "Початок", "Міс.", "Ціна, грн", "Активний");
+            Console.WriteLine("{0,4}{1,-24}{2,-22}{3,12}{4,9}{5,14}{6,11}",
+                "No", "Прізвище", "Категорія", "Початок", "Міс.", "Ціна, грн", "Активний");
 
             for (int i = 0; i < count; i++)
             {
                 string activeText = isActive[i] ? "так" : "ні";
-                Console.WriteLine("{0,4}{1,-24}{2,9}{3,12}{4,9}{5,14:F2}{6,11}",
-                    ids[i], clientSurnames[i], typeIds[i], startDates[i].ToString("dd.MM.yyyy"),
+                Console.WriteLine("{0,4}{1,-24}{2,-22}{3,12}{4,9}{5,14:F2}{6,11}",
+                    ids[i], clientSurnames[i], CategoryName(typeIds[i]), startDates[i].ToString("dd.MM.yyyy"),
                     durationsMonths[i], prices[i], activeText);
             }
 
@@ -166,16 +168,16 @@ namespace FitnessClubApp
 
         static void PrintSubscriptionHeader()
         {
-            Console.WriteLine("{0,4}{1,-24}{2,9}{3,12}{4,9}{5,14}{6,11}",
-                "No", "Прізвище", "Тип ID", "Початок", "Міс.", "Ціна, грн", "Активний");
+            Console.WriteLine("{0,4}{1,-24}{2,-22}{3,12}{4,9}{5,14}{6,11}",
+                "No", "Прізвище", "Категорія", "Початок", "Міс.", "Ціна, грн", "Активний");
         }
 
         static void PrintSubscriptionRow(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int index)
         {
             string activeText = isActive[index] ? "так" : "ні";
-            Console.WriteLine("{0,4}{1,-24}{2,9}{3,12}{4,9}{5,14:F2}{6,11}",
-                ids[index], clientSurnames[index], typeIds[index], startDates[index].ToString("dd.MM.yyyy"),
+            Console.WriteLine("{0,4}{1,-24}{2,-22}{3,12}{4,9}{5,14:F2}{6,11}",
+                ids[index], clientSurnames[index], CategoryName(typeIds[index]), startDates[index].ToString("dd.MM.yyyy"),
                 durationsMonths[index], prices[index], activeText);
         }
 
@@ -214,7 +216,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Шукає всі записи, ціна яких входить у заданий числовий діапазон.
         static void FindByPriceRange(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -269,7 +270,6 @@ namespace FitnessClubApp
             return -1;
         }
 
-        // Змінює поля вибраного запису; порожній Enter зберігає попереднє значення.
         static void EditSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -294,7 +294,11 @@ namespace FitnessClubApp
             Console.WriteLine("Номер не змінюється. Enter у полі залишає його без змін.");
 
             clientSurnames[index] = ReadOptionalText("Прізвище клієнта", clientSurnames[index]);
-            typeIds[index] = ReadOptionalInt("Код типу абонемента", typeIds[index], 1, 1000);
+            int newCategoryId = ReadOptionalCategoryId(typeIds[index]);
+            if (newCategoryId != 0)
+            {
+                typeIds[index] = newCategoryId;
+            }
             startDates[index] = ReadOptionalDate("Дата початку", startDates[index]);
             durationsMonths[index] = ReadOptionalInt("Тривалість у місяцях", durationsMonths[index], 1, 60);
             prices[index] = ReadOptionalDouble("Ціна у гривнях", prices[index], 0.01, 1000000);
@@ -305,7 +309,6 @@ namespace FitnessClubApp
                 durationsMonths, prices, isActive, index);
         }
 
-       
         static void DeleteSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count)
         {
@@ -345,6 +348,7 @@ namespace FitnessClubApp
             count--;
             Console.WriteLine("Абонемент №{0} видалено. Лишилося записів: {1}.", id, count);
         }
+
         static void CalculateSummary(int[] ids, double[] prices, DateTime[] startDates,
             int[] durationsMonths, bool[] isActive, int count, out int recordCount,
             out int expiringCount, out double maximumPrice, out int maximumId,
@@ -507,7 +511,6 @@ namespace FitnessClubApp
             }
         }
 
-        
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId)
@@ -519,7 +522,12 @@ namespace FitnessClubApp
             }
 
             string surname = ReadText("Прізвище клієнта: ");
-            int typeId = ReadInt("Код типу абонемента (поки вручну, 1–1000): ", 1, 1000);
+            int typeId = SelectActiveCategoryId();
+            if (typeId == 0)
+            {
+                Console.WriteLine("Спочатку додайте активну категорію в довідник.");
+                return;
+            }
             DateTime startDate = ReadDate("Дата початку (дд.мм.рррр): ");
             int months = ReadInt("Тривалість у місяцях (1–60): ", 1, 60);
             double price = ReadDouble("Ціна абонемента у гривнях (0,01–1000000): ", 0.01, 1000000);
@@ -540,7 +548,6 @@ namespace FitnessClubApp
             }
         }
 
-       
         static bool StoreSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string surname, int typeId,
@@ -565,7 +572,6 @@ namespace FitnessClubApp
             return true;
         }
 
-       
         static void FillSampleData(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, ref bool demoDataAdded)
@@ -584,19 +590,31 @@ namespace FitnessClubApp
             }
 
             DateTime today = DateTime.Today;
+            if (categoryCount == 0)
+            {
+                AddDefaultCategories();
+            }
+            int sampleType1 = FirstActiveCategoryId();
+            int sampleType2 = ActiveCategoryIdAt(1, sampleType1);
+            int sampleType3 = ActiveCategoryIdAt(2, sampleType2);
+            if (sampleType1 == 0)
+            {
+                Console.WriteLine("Додайте принаймні одну активну категорію.");
+                return;
+            }
             int assignedId;
             StoreSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                capacity, ref count, ref nextId, "Бондаренко", 1, today.AddDays(-29), 1, 1200, true, out assignedId);
+                capacity, ref count, ref nextId, "Бондаренко", sampleType1, today.AddDays(-29), 1, 1200, true, out assignedId);
             StoreSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                capacity, ref count, ref nextId, "Коваленко", 2, today.AddDays(-27), 1, 1800, true, out assignedId);
+                capacity, ref count, ref nextId, "Коваленко", sampleType2, today.AddDays(-27), 1, 1800, true, out assignedId);
             StoreSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                capacity, ref count, ref nextId, "Мельник", 1, today.AddMonths(-3).AddDays(2), 3, 3200, true, out assignedId);
+                capacity, ref count, ref nextId, "Мельник", sampleType1, today.AddMonths(-3).AddDays(2), 3, 3200, true, out assignedId);
             StoreSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                capacity, ref count, ref nextId, "Шевченко", 3, today.AddMonths(-6), 12, 6700, true, out assignedId);
+                capacity, ref count, ref nextId, "Шевченко", sampleType3, today.AddMonths(-6), 12, 6700, true, out assignedId);
             StoreSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                capacity, ref count, ref nextId, "Петренко", 2, today.AddMonths(-1), 6, 4100, true, out assignedId);
+                capacity, ref count, ref nextId, "Петренко", sampleType2, today.AddMonths(-1), 6, 4100, true, out assignedId);
             StoreSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                capacity, ref count, ref nextId, "Ткаченко", 3, today.AddDays(-29), 1, 900, false, out assignedId);
+                capacity, ref count, ref nextId, "Ткаченко", sampleType3, today.AddDays(-29), 1, 900, false, out assignedId);
 
             demoDataAdded = true;
             Console.WriteLine("Додано 6 демонстраційних абонементів.");
@@ -684,6 +702,267 @@ namespace FitnessClubApp
 
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
+        }
+
+        static string CategoryName(int id)
+        {
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryIds[i] == id)
+                {
+                    return categoryNames[i];
+                }
+            }
+            return "(невідома)";
+        }
+
+        static int CategoryIndex(int id)
+        {
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryIds[i] == id)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        static void AddDefaultCategories()
+        {
+            AddCategoryValue("Звичайний");
+            AddCategoryValue("Преміум");
+            AddCategoryValue("Сімейний");
+        }
+
+        static bool AddCategoryValue(string name)
+        {
+            if (categoryCount >= CategoryCapacity)
+            {
+                return false;
+            }
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryNames[i].ToLowerInvariant() == name.ToLowerInvariant())
+                {
+                    return false;
+                }
+            }
+            categoryIds[categoryCount] = nextCategoryId;
+            categoryNames[categoryCount] = name;
+            categoryActive[categoryCount] = true;
+            categoryCount++;
+            nextCategoryId++;
+            return true;
+        }
+
+        static void ManageCategories()
+        {
+            bool running = true;
+            while (running)
+            {
+                Console.WriteLine("=== Довідник категорій ===");
+                Console.WriteLine("1 — переглянути всі позиції");
+                Console.WriteLine("2 — додати категорію");
+                Console.WriteLine("3 — вимкнути категорію");
+                Console.WriteLine("0 — повернутися");
+                Console.Write("Ваш вибір: ");
+                string choice = Console.ReadLine() ?? "";
+                if (choice == "1") ListCategories();
+                else if (choice == "2") AddCategory();
+                else if (choice == "3") DisableCategory();
+                else if (choice == "0") running = false;
+                else Console.WriteLine("Немає такого пункту.");
+            }
+        }
+
+        static void ListCategories()
+        {
+            if (categoryCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+            Console.WriteLine("{0,5} {1,-28} {2}", "Код", "Назва", "Стан");
+            for (int i = 0; i < categoryCount; i++)
+            {
+                Console.WriteLine("{0,5} {1,-28} {2}", categoryIds[i], categoryNames[i],
+                    categoryActive[i] ? "активна" : "вимкнена");
+            }
+        }
+
+        static void AddCategory()
+        {
+            if (categoryCount >= CategoryCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+            string name = ReadText("Назва категорії: ");
+            if (AddCategoryValue(name))
+            {
+                Console.WriteLine("Категорію додано.");
+            }
+            else
+            {
+                Console.WriteLine("Така назва вже є або довідник заповнений.");
+            }
+        }
+
+        static void DisableCategory()
+        {
+            if (categoryCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+            ListCategories();
+            int id = ReadInt("Код категорії для вимкнення: ", 1, int.MaxValue);
+            int index = CategoryIndex(id);
+            if (index < 0)
+            {
+                Console.WriteLine("Такої категорії немає.");
+                return;
+            }
+            if (!categoryActive[index])
+            {
+                Console.WriteLine("Категорію вже вимкнено.");
+                return;
+            }
+            categoryActive[index] = false;
+            Console.WriteLine("Категорію вимкнено. Старі записи й далі показують її назву.");
+        }
+
+        static int SelectActiveCategoryId()
+        {
+            bool anyActive = false;
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryActive[i]) anyActive = true;
+            }
+            if (!anyActive)
+            {
+                Console.WriteLine("Немає активних категорій. Додайте категорію в довіднику.");
+                return 0;
+            }
+            Console.WriteLine("Активні категорії:");
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryActive[i])
+                    Console.WriteLine("{0,5} {1}", categoryIds[i], categoryNames[i]);
+            }
+            while (true)
+            {
+                int id = ReadInt("Введіть код категорії: ", 1, int.MaxValue);
+                int index = CategoryIndex(id);
+                if (index >= 0 && categoryActive[index]) return id;
+                Console.WriteLine("Оберіть код наявної активної категорії.");
+            }
+        }
+
+        static int ReadOptionalCategoryId(int currentId)
+        {
+            Console.WriteLine("Enter залишає поточну категорію ({0}).", CategoryName(currentId));
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryActive[i])
+                    Console.WriteLine("{0,5} {1}", categoryIds[i], categoryNames[i]);
+            }
+            while (true)
+            {
+                Console.Write("Новий код категорії [Enter — без змін]: ");
+                string input = Console.ReadLine() ?? "";
+                if (input.Trim().Length == 0) return 0;
+                int id;
+                if (int.TryParse(input, out id))
+                {
+                    int index = CategoryIndex(id);
+                    if (index >= 0 && categoryActive[index]) return id;
+                }
+                Console.WriteLine("Введіть код активної категорії або натисніть Enter.");
+            }
+        }
+
+        static int FirstActiveCategoryId()
+        {
+            for (int i = 0; i < categoryCount; i++)
+                if (categoryActive[i]) return categoryIds[i];
+            return 0;
+        }
+
+        static int ActiveCategoryIdAt(int activeNumber, int fallback)
+        {
+            int seen = 0;
+            for (int i = 0; i < categoryCount; i++)
+            {
+                if (categoryActive[i])
+                {
+                    if (seen == activeNumber) return categoryIds[i];
+                    seen++;
+                }
+            }
+            return fallback;
+        }
+
+        static double[,] BuildGrid(int[] typeIds, DateTime[] startDates, double[] prices,
+            int count, bool sumPrices)
+        {
+            const int monthCount = 12;
+            double[,] grid = new double[categoryCount, monthCount];
+            for (int k = 0; k < count; k++)
+            {
+                int row = CategoryIndex(typeIds[k]);
+                int col = startDates[k].Month - 1;
+                if (row >= 0 && col >= 0 && col < monthCount)
+                {
+                    grid[row, col] += sumPrices ? prices[k] : 1;
+                }
+            }
+            return grid;
+        }
+
+        static void ShowPivotTable(int[] typeIds, DateTime[] startDates,
+            double[] prices, int count)
+        {
+            Console.WriteLine("1 — кількість абонементів; 2 — сума цін.");
+            int mode = ReadInt("Режим: ", 1, 2);
+            bool sumPrices = mode == 2;
+            double[,] grid = BuildGrid(typeIds, startDates, prices, count, sumPrices);
+            string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            double[] colTotals = new double[cols];
+            double grandTotal = 0;
+
+            Console.Write("{0,-22}", "Категорія");
+            for (int j = 0; j < cols; j++) Console.Write("{0,8}", months[j]);
+            Console.WriteLine("{0,10}", "Разом");
+            for (int i = 0; i < rows; i++)
+            {
+                double rowTotal = 0;
+                Console.Write("{0,-22}", categoryNames[i] + (categoryActive[i] ? "" : " (вимк.)"));
+                for (int j = 0; j < cols; j++)
+                {
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
+                    Console.Write("{0,8:0.##}", grid[i, j]);
+                }
+                Console.WriteLine("{0,10:0.##}", rowTotal);
+                grandTotal += rowTotal;
+            }
+            Console.Write("{0,-22}", "Разом");
+            double columnSum = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write("{0,8:0.##}", colTotals[j]);
+                columnSum += colTotals[j];
+            }
+            Console.WriteLine("{0,10:0.##}", grandTotal);
+            Console.WriteLine("Сума підсумків рядків: {0:0.##}", grandTotal);
+            Console.WriteLine("Сума підсумків стовпців: {0:0.##}", columnSum);
+            Console.WriteLine("Перевірка: {0}.", Math.Abs(grandTotal - columnSum) < 0.005 ? "збігаються" : "є розбіжність");
+            if (count == 0) Console.WriteLine("Сховище записів порожнє; комірки дорівнюють нулю.");
+            Console.WriteLine("Режим: {0}.", sumPrices ? "сума цін" : "кількість записів");
         }
 
         static void ShowCostTable()
