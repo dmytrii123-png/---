@@ -122,6 +122,7 @@ default:
             Console.WriteLine("кількість місяців; ціна; ознака активності.");
             Console.WriteLine("Код типу поки вводиться числом вручну; довідник буде додано пізніше.");
             Console.WriteLine("Підсумок: кількість активних абонементів, строк яких завершується за 7 днів.");
+            Console.WriteLine("Також можна знайти, змінити та видалити записи за їхнім номером.");
         }
 
         static void ShowSubscriptions(int[] ids, string[] clientSurnames, int[] typeIds,
@@ -146,6 +147,353 @@ default:
 
             Console.WriteLine("Записів: {0}.", count);
         }
+        static void PrintSubscriptionHeader()
+{
+    Console.WriteLine("{0,4}{1,-24}{2,9}{3,12}{4,9}{5,14}{6,11}",
+        "No", "Прізвище", "Тип ID", "Початок", "Міс.", "Ціна, грн", "Активний");
+}
+
+static void PrintSubscriptionRow(int[] ids, string[] clientSurnames, int[] typeIds,
+    DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int index)
+{
+    string activeText = isActive[index] ? "так" : "ні";
+    Console.WriteLine("{0,4}{1,-24}{2,9}{3,12}{4,9}{5,14:F2}{6,11}",
+        ids[index], clientSurnames[index], typeIds[index], startDates[index].ToString("dd.MM.yyyy"),
+        durationsMonths[index], prices[index], activeText);
+}
+
+// Лінійно шукає записи, прізвище яких містить указаний фрагмент тексту.
+static void FindBySurname(int[] ids, string[] clientSurnames, int[] typeIds,
+    DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
+{
+    if (count == 0)
+    {
+        Console.WriteLine("Сховище порожнє.");
+        return;
+    }
+
+    string query = ReadText("Фрагмент прізвища для пошуку: ");
+    int foundCount = 0;
+    for (int i = 0; i < count; i++)
+    {
+        if (clientSurnames[i].Contains(query))
+        {
+            if (foundCount == 0)
+            {
+                PrintSubscriptionHeader();
+            }
+            PrintSubscriptionRow(ids, clientSurnames, typeIds, startDates,
+                durationsMonths, prices, isActive, i);
+            foundCount++;
+        }
+    }
+
+    if (foundCount == 0)
+    {
+        Console.WriteLine("Збігів за фрагментом «{0}» не знайдено.", query);
+    }
+    else
+    {
+        Console.WriteLine("Знайдено записів: {0}.", foundCount);
+    }
+}
+
+// Шукає всі записи, ціна яких входить у заданий числовий діапазон.
+static void FindByPriceRange(int[] ids, string[] clientSurnames, int[] typeIds,
+    DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
+{
+    if (count == 0)
+    {
+        Console.WriteLine("Сховище порожнє.");
+        return;
+    }
+
+    double from = ReadDouble("Нижня межа ціни: ", 0.01, 1000000);
+    double to = ReadDouble("Верхня межа ціни: ", 0.01, 1000000);
+    if (from > to)
+    {
+        Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
+        return;
+    }
+
+    int foundCount = 0;
+    for (int i = 0; i < count; i++)
+    {
+        if (prices[i] >= from && prices[i] <= to)
+        {
+            if (foundCount == 0)
+            {
+                PrintSubscriptionHeader();
+            }
+            PrintSubscriptionRow(ids, clientSurnames, typeIds, startDates,
+                durationsMonths, prices, isActive, i);
+            foundCount++;
+        }
+    }
+
+    if (foundCount == 0)
+    {
+        Console.WriteLine("Абонементів із ціною від {0:F2} до {1:F2} грн не знайдено.", from, to);
+    }
+    else
+    {
+        Console.WriteLine("Знайдено записів: {0}.", foundCount);
+    }
+}
+
+// Повертає індекс абонемента за його номером або -1, якщо запису немає.
+static int FindIndexById(int[] ids, int count, int id)
+{
+    for (int i = 0; i < count; i++)
+    {
+        if (ids[i] == id)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Змінює поля вибраного запису; порожній Enter зберігає попереднє значення.
+static void EditSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
+    DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
+{
+    if (count == 0)
+    {
+        Console.WriteLine("Сховище порожнє.");
+        return;
+    }
+
+    int id = ReadInt("Номер абонемента для зміни: ", 1, int.MaxValue);
+    int index = FindIndexById(ids, count, id);
+    if (index == -1)
+    {
+        Console.WriteLine("Абонемента №{0} немає.", id);
+        return;
+    }
+
+    Console.WriteLine("Поточний запис:");
+    PrintSubscriptionHeader();
+    PrintSubscriptionRow(ids, clientSurnames, typeIds, startDates,
+        durationsMonths, prices, isActive, index);
+    Console.WriteLine("Номер не змінюється. Enter у полі залишає його без змін.");
+
+    clientSurnames[index] = ReadOptionalText("Прізвище клієнта", clientSurnames[index]);
+    typeIds[index] = ReadOptionalInt("Код типу абонемента", typeIds[index], 1, 1000);
+    startDates[index] = ReadOptionalDate("Дата початку", startDates[index]);
+    durationsMonths[index] = ReadOptionalInt("Тривалість у місяцях", durationsMonths[index], 1, 60);
+    prices[index] = ReadOptionalDouble("Ціна у гривнях", prices[index], 0.01, 1000000);
+    isActive[index] = ReadOptionalBool("Абонемент активний (так/ні)", isActive[index]);
+
+    Console.WriteLine("Абонемент №{0} оновлено.", ids[index]);
+    PrintSubscriptionRow(ids, clientSurnames, typeIds, startDates,
+        durationsMonths, prices, isActive, index);
+}
+
+// Видаляє запис після підтвердження та синхронно зсуває кожен паралельний масив.
+static void DeleteSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
+    DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count)
+{
+    if (count == 0)
+    {
+        Console.WriteLine("Сховище порожнє.");
+        return;
+    }
+
+    int id = ReadInt("Номер абонемента для видалення: ", 1, int.MaxValue);
+    int index = FindIndexById(ids, count, id);
+    if (index == -1)
+    {
+        Console.WriteLine("Абонемента №{0} немає.", id);
+        return;
+    }
+
+    Console.Write("Видалити абонемент №{0} ({1})? (так/ні): ", id, clientSurnames[index]);
+    string answer = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+    if (answer != "так")
+    {
+        Console.WriteLine("Видалення скасовано.");
+        return;
+    }
+
+    for (int i = index; i < count - 1; i++)
+    {
+        ids[i] = ids[i + 1];
+        clientSurnames[i] = clientSurnames[i + 1];
+        typeIds[i] = typeIds[i + 1];
+        startDates[i] = startDates[i + 1];
+        durationsMonths[i] = durationsMonths[i + 1];
+        prices[i] = prices[i + 1];
+        isActive[i] = isActive[i + 1];
+    }
+
+    count--;
+    Console.WriteLine("Абонемент №{0} видалено. Лишилося записів: {1}.", id, count);
+}
+
+// За один прохід обчислює кількість записів, підсумок теми, min/max і середню ціну.
+static void CalculateSummary(int[] ids, double[] prices, DateTime[] startDates,
+    int[] durationsMonths, bool[] isActive, int count, out int recordCount,
+    out int expiringCount, out double maximumPrice, out int maximumId,
+    out double minimumPrice, out int minimumId, out double averagePrice)
+{
+    recordCount = count;
+    expiringCount = 0;
+    maximumPrice = 0;
+    maximumId = 0;
+    minimumPrice = 0;
+    minimumId = 0;
+    averagePrice = 0;
+
+    if (count == 0)
+    {
+        return;
+    }
+
+    maximumPrice = prices[0];
+    maximumId = ids[0];
+    minimumPrice = prices[0];
+    minimumId = ids[0];
+    double sum = 0;
+    DateTime today = DateTime.Today;
+    DateTime lastDay = today.AddDays(7);
+
+    for (int i = 0; i < count; i++)
+    {
+        sum += prices[i];
+        if (prices[i] > maximumPrice)
+        {
+            maximumPrice = prices[i];
+            maximumId = ids[i];
+        }
+        if (prices[i] < minimumPrice)
+        {
+            minimumPrice = prices[i];
+            minimumId = ids[i];
+        }
+
+        DateTime endDate = startDates[i].AddMonths(durationsMonths[i]).Date;
+        if (isActive[i] && endDate >= today && endDate <= lastDay)
+        {
+            expiringCount++;
+        }
+    }
+
+    averagePrice = sum / count;
+}
+
+static void ShowSummary(int[] ids, DateTime[] startDates, int[] durationsMonths,
+    double[] prices, bool[] isActive, int count)
+{
+    CalculateSummary(ids, prices, startDates, durationsMonths, isActive, count,
+        out int recordCount, out int expiringCount, out double maximumPrice, out int maximumId,
+        out double minimumPrice, out int minimumId, out double averagePrice);
+
+    Console.WriteLine("Кількість записів: {0}.", recordCount);
+    Console.WriteLine("Активних абонементів, що завершуються за 7 днів: {0}.", expiringCount);
+    if (recordCount == 0)
+    {
+        Console.WriteLine("Сховище порожнє: min, max і середню ціну обчислити неможливо.");
+        return;
+    }
+
+    Console.WriteLine("Найбільша ціна: {0:F2} грн, абонемент №{1}.", maximumPrice, maximumId);
+    Console.WriteLine("Найменша ціна: {0:F2} грн, абонемент №{1}.", minimumPrice, minimumId);
+    Console.WriteLine("Середня ціна: {0:F2} грн.", averagePrice);
+}
+
+static string ReadOptionalText(string prompt, string currentValue)
+{
+    Console.Write("{0} [{1}]: ", prompt, currentValue);
+    string input = Console.ReadLine() ?? "";
+    return input.Trim().Length == 0 ? currentValue : input.Trim();
+}
+
+static int ReadOptionalInt(string prompt, int currentValue, int min, int max)
+{
+    while (true)
+    {
+        Console.Write("{0} [{1}]: ", prompt, currentValue);
+        string input = Console.ReadLine() ?? "";
+        if (input.Trim().Length == 0)
+        {
+            return currentValue;
+        }
+
+        int value;
+        if (int.TryParse(input, out value) && value >= min && value <= max)
+        {
+            return value;
+        }
+        Console.WriteLine("Помилка: введіть ціле число від {0} до {1} або натисніть Enter.", min, max);
+    }
+}
+
+static double ReadOptionalDouble(string prompt, double currentValue, double min, double max)
+{
+    while (true)
+    {
+        Console.Write("{0} [{1:F2}]: ", prompt, currentValue);
+        string input = Console.ReadLine() ?? "";
+        if (input.Trim().Length == 0)
+        {
+            return currentValue;
+        }
+
+        double value;
+        if (double.TryParse(input, NumberStyles.Number, CultureInfo.CurrentCulture, out value)
+            && !double.IsNaN(value) && !double.IsInfinity(value) && value >= min && value <= max)
+        {
+            return value;
+        }
+        Console.WriteLine("Помилка: введіть число від {0} до {1} або натисніть Enter.", min, max);
+    }
+}
+
+static DateTime ReadOptionalDate(string prompt, DateTime currentValue)
+{
+    while (true)
+    {
+        Console.Write("{0} [{1:dd.MM.yyyy}]: ", prompt, currentValue);
+        string input = Console.ReadLine() ?? "";
+        if (input.Trim().Length == 0)
+        {
+            return currentValue;
+        }
+
+        DateTime value;
+        if (DateTime.TryParseExact(input.Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out value) && value <= DateTime.MaxValue.AddMonths(-60))
+        {
+            return value;
+        }
+        Console.WriteLine("Помилка: введіть коректну дату дд.мм.рррр або натисніть Enter.");
+    }
+}
+
+static bool ReadOptionalBool(string prompt, bool currentValue)
+{
+    while (true)
+    {
+        string currentText = currentValue ? "так" : "ні";
+        Console.Write("{0} [{1}]: ", prompt, currentText);
+        string input = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+        if (input.Length == 0)
+        {
+            return currentValue;
+        }
+        if (input == "так" || input == "т")
+        {
+            return true;
+        }
+        if (input == "ні" || input == "н")
+        {
+            return false;
+        }
+        Console.WriteLine("Помилка: введіть «так», «ні» або натисніть Enter.");
+    }
+}
+
 
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
