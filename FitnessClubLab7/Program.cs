@@ -188,7 +188,9 @@ namespace FitnessClubApp
                 return;
             }
 
-            string query = ReadText("Фрагмент прізвища для пошуку: ");
+            string query = ReadSearchQuery("Пошуковий текст: ");
+             int mode = ReadInt("1 — містить текст; 2 — починається з тексту: ", 1, 2);
+             bool startsWith = mode == 2;
             int foundCount = 0;
             for (int i = 0; i < count; i++)
             {
