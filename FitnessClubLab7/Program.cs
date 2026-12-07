@@ -126,7 +126,7 @@ namespace FitnessClubApp
             Console.WriteLine("10 — підсумки за абонементами");
             Console.WriteLine("11 — таблиця вартості за тривалістю");
             Console.WriteLine("12 — таблиця вартості за місяцями й типами");
-            Console.WriteLine("13 — попередня вправа з масивом double (лабораторна 9)");
+            Console.WriteLine("13 — попередня вправа з масивом double ");
             Console.WriteLine("14 — довідка про програму");
             Console.WriteLine("0 — вихід");
         }
@@ -157,11 +157,9 @@ namespace FitnessClubApp
 
             for (int i = 0; i < count; i++)
             {
-                string activeText = isActive[i] ? "так" : "ні";
-                Console.WriteLine("{0,4}{1,-24}{2,-22}{3,12}{4,9}{5,14:F2}{6,11}",
-                    ids[i], clientSurnames[i], CategoryName(typeIds[i]), startDates[i].ToString("dd.MM.yyyy"),
-                    durationsMonths[i], prices[i], activeText);
-            }
+                Console.WriteLine("{0,4}{1}{2}{3,12}{4,9}{5,14:F2}{6,11}",
+                     ids[i], Fit(clientSurnames[i], 24), Fit(CategoryName(typeIds[i]), 22), startDates[i].ToString("dd.MM.yyyy"),
+                     durationsMonths[i], prices[i], activeText);
 
             Console.WriteLine("Записів: {0}.", count);
         }
