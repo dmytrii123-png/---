@@ -6,6 +6,13 @@ namespace FitnessClubApp
 {
     internal class Program
     {
+         const int CategoryCapacity = 20;
+        static int[] categoryIds = new int[CategoryCapacity];
+        static string[] categoryNames = new string[CategoryCapacity];
+        static bool[] categoryActive = new bool[CategoryCapacity];
+        static int categoryCount = 0;
+        static int nextCategoryId = 1;
+       
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -38,10 +45,10 @@ namespace FitnessClubApp
                     case "1":
                         ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
                         Pause();
-                        break;
+                        break; 
                     case "2":
                         AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                            Capacity, ref count, ref nextId);
+                                        Capacity, ref count, ref nextId);
                         Pause();
                         break;
                     case "3":
@@ -57,30 +64,38 @@ namespace FitnessClubApp
                         Pause();
                         break;
                     case "6":
-                        DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count);
+                        ShowPivotTable(typeIds, startDates, prices, count);
                         Pause();
                         break;
                     case "7":
-                        FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                            Capacity, ref count, ref nextId, ref demoDataAdded);
+                        DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count);
                         Pause();
                         break;
                     case "8":
-                        ShowSummary(ids, startDates, durationsMonths, prices, isActive, count);
+                        ManageCategories();
                         Pause();
                         break;
                     case "9":
-                        ShowCostTable();
+                        FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                                       Capacity, ref count, ref nextId, ref demoDataAdded);
                         Pause();
                         break;
                     case "10":
-                        ShowPriceTable();
+                        ShowSummary(ids, startDates, durationsMonths, prices, isActive, count);
                         Pause();
                         break;
                     case "11":
-                        ManageValues(values, ref valueCount);
+                        ShowCostTable();
+                        Pause();
                         break;
                     case "12":
+                        ShowPriceTable();
+                        Pause();
+                        break;
+                    case "13":
+                        ManageValues(values, ref valueCount);
+                        break;
+                    case "14":
                         ShowAbout();
                         Pause();
                         break;
