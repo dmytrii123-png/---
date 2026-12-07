@@ -35,48 +35,63 @@ namespace FitnessClubApp
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
-                        Pause();
-                        break;
-                    case "2":
-                        AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                            Capacity, ref count, ref nextId);
-                        Pause();
-                        break;
-                    case "3":
-                        FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                            Capacity, ref count, ref nextId, ref demoDataAdded);
-                        Pause();
-                        break;
-                    case "4":
-                        int expiringCount = CountExpiringSubscriptions(startDates, durationsMonths, isActive, count);
-                        Console.WriteLine("Абонементів, строк яких завершується протягом наступних 7 днів: {0}.", expiringCount);
-                        Pause();
-                        break;
-                    case "5":
-                        ShowCostTable();
-                        Pause();
-                        break;
-                    case "6":
-                        ShowPriceTable();
-                        Pause();
-                        break;
-                    case "7":
-                        ManageValues(values, ref valueCount);
-                        break;
-                    case "8":
-                        ShowAbout();
-                        Pause();
-                        break;
-                    case "0":
-                        running = false;
-                        Console.WriteLine("До побачення!");
-                        break;
-                    default:
-                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                   case "1":
+    ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+    Pause();
+    break;
+case "2":
+    AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+        Capacity, ref count, ref nextId);
+    Pause();
+    break;
+case "3":
+    FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+    Pause();
+    break;
+case "4":
+    FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+    Pause();
+    break;
+case "5":
+    EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+    Pause();
+    break;
+case "6":
+    DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count);
+    Pause();
+    break;
+case "7":
+    FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+        Capacity, ref count, ref nextId, ref demoDataAdded);
+    Pause();
+    break;
+case "8":
+    ShowSummary(ids, startDates, durationsMonths, prices, isActive, count);
+    Pause();
+    break;
+case "9":
+    ShowCostTable();
+    Pause();
+    break;
+case "10":
+    ShowPriceTable();
+    Pause();
+    break;
+case "11":
+    ManageValues(values, ref valueCount);
+    break;
+case "12":
+    ShowAbout();
+    Pause();
+    break;
+case "0":
+    running = false;
+    Console.WriteLine("До побачення!");
+    break;
+default:
+    Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
+    Pause();
+    break;
                 }
             }
         }
@@ -86,12 +101,16 @@ namespace FitnessClubApp
             Console.WriteLine("=== Фітнес-клуб ===");
             Console.WriteLine("1 — показати всі абонементи");
             Console.WriteLine("2 — додати абонемент");
-            Console.WriteLine("3 — додати 6 демонстраційних записів");
-            Console.WriteLine("4 — підсумок: абонементи, що завершуються протягом тижня");
-            Console.WriteLine("5 — таблиця вартості за тривалістю");
-            Console.WriteLine("6 — таблиця вартості за місяцями й типами");
-            Console.WriteLine("7 — попередня вправа з масивом double (лабораторна 9)");
-            Console.WriteLine("8 — довідка про програму");
+            Console.WriteLine("3 — знайти за прізвищем");
+            Console.WriteLine("4 — знайти за діапазоном ціни");
+            Console.WriteLine("5 — змінити абонемент");
+            Console.WriteLine("6 — видалити абонемент");
+            Console.WriteLine("7 — додати 6 демонстраційних записів");
+            Console.WriteLine("8 — підсумки за абонементами");
+            Console.WriteLine("9 — таблиця вартості за тривалістю");
+            Console.WriteLine("10 — таблиця вартості за місяцями й типами");
+            Console.WriteLine("11 — попередня вправа з масивом double (лабораторна 9)");
+            Console.WriteLine("12 — довідка про програму");
             Console.WriteLine("0 — вихід");
         }
 
