@@ -119,14 +119,15 @@ namespace FitnessClubApp
             Console.WriteLine("3 — знайти за прізвищем");
             Console.WriteLine("4 — знайти за діапазоном ціни");
             Console.WriteLine("5 — змінити абонемент");
-            Console.WriteLine("6 — видалити абонемент");
-            Console.WriteLine("7 — додати 6 демонстраційних записів");
-            Console.WriteLine("8 — підсумки за абонементами");
-            Console.WriteLine("9 — таблиця вартості за тривалістю");
-            Console.WriteLine("10 — таблиця вартості за місяцями й типами");
-            Console.WriteLine("11 — попередня вправа з масивом double (лабораторна 9)");
-            Console.WriteLine("12 — довідка про програму");
-            Console.WriteLine("0 — вихід");
+            Console.WriteLine("6 — зведена таблиця за категоріями й місяцями");
+            Console.WriteLine("7 — видалити абонемент");
+            Console.WriteLine("8 — довідник категорій");
+            Console.WriteLine("9 — додати 6 демонстраційних записів");
+            Console.WriteLine("10 — підсумки за абонементами");
+            Console.WriteLine("11 — таблиця вартості за тривалістю");
+            Console.WriteLine("12 — таблиця вартості за місяцями й типами");
+            Console.WriteLine("13 — попередня вправа з масивом double (лабораторна 9)");
+            Console.WriteLine("14 — довідка про програму");
         }
 
         static void ShowAbout()
