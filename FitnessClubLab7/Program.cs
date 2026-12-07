@@ -116,7 +116,7 @@ namespace FitnessClubApp
             Console.WriteLine("=== Фітнес-клуб ===");
             Console.WriteLine("1 — показати всі абонементи");
             Console.WriteLine("2 — додати абонемент");
-            Console.WriteLine("3 — знайти за прізвищем");
+            Console.WriteLine("3 — пошук за текстом (прізвище/категорія)");
             Console.WriteLine("4 — знайти за діапазоном ціни");
             Console.WriteLine("5 — змінити абонемент");
             Console.WriteLine("6 — зведена таблиця за категоріями й місяцями");
@@ -126,7 +126,7 @@ namespace FitnessClubApp
             Console.WriteLine("10 — підсумки за абонементами");
             Console.WriteLine("11 — таблиця вартості за тривалістю");
             Console.WriteLine("12 — таблиця вартості за місяцями й типами");
-            Console.WriteLine("13 — попередня вправа з масивом double ");
+            Console.WriteLine("13 — попередня вправа з масивом double (лабораторна 9)");
             Console.WriteLine("14 — довідка про програму");
             Console.WriteLine("0 — вихід");
         }
@@ -157,9 +157,11 @@ namespace FitnessClubApp
 
             for (int i = 0; i < count; i++)
             {
+                string activeText = isActive[i] ? "так" : "ні";
                 Console.WriteLine("{0,4}{1}{2}{3,12}{4,9}{5,14:F2}{6,11}",
-                     ids[i], Fit(clientSurnames[i], 24), Fit(CategoryName(typeIds[i]), 22), startDates[i].ToString("dd.MM.yyyy"),
-                     durationsMonths[i], prices[i], activeText);
+                    ids[i], Fit(clientSurnames[i], 24), Fit(CategoryName(typeIds[i]), 22), startDates[i].ToString("dd.MM.yyyy"),
+                    durationsMonths[i], prices[i], activeText);
+            }
 
             Console.WriteLine("Записів: {0}.", count);
         }
@@ -174,8 +176,8 @@ namespace FitnessClubApp
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int index)
         {
             string activeText = isActive[index] ? "так" : "ні";
-            Console.WriteLine("{0,4}{1,-24}{2,-22}{3,12}{4,9}{5,14:F2}{6,11}",
-                ids[index], clientSurnames[index], CategoryName(typeIds[index]), startDates[index].ToString("dd.MM.yyyy"),
+            Console.WriteLine("{0,4}{1}{2}{3,12}{4,9}{5,14:F2}{6,11}",
+                ids[index], Fit(clientSurnames[index], 24), Fit(CategoryName(typeIds[index]), 22), startDates[index].ToString("dd.MM.yyyy"),
                 durationsMonths[index], prices[index], activeText);
         }
 
@@ -189,12 +191,14 @@ namespace FitnessClubApp
             }
 
             string query = ReadSearchQuery("Пошуковий текст: ");
-             int mode = ReadInt("1 — містить текст; 2 — починається з тексту: ", 1, 2);
-             bool startsWith = mode == 2;
+            int mode = ReadInt("1 — містить текст; 2 — починається з тексту: ", 1, 2);
+            bool startsWith = mode == 2;
             int foundCount = 0;
             for (int i = 0; i < count; i++)
             {
-                if (clientSurnames[i].Contains(query))
+                bool surnameMatch = TextMatches(clientSurnames[i], query, startsWith);
+                bool categoryMatch = TextMatches(CategoryName(typeIds[i]), query, startsWith);
+                if (surnameMatch || categoryMatch)
                 {
                     if (foundCount == 0)
                     {
@@ -202,6 +206,11 @@ namespace FitnessClubApp
                     }
                     PrintSubscriptionRow(ids, clientSurnames, typeIds, startDates,
                         durationsMonths, prices, isActive, i);
+                    Console.Write("Збіг у полі: ");
+                    if (surnameMatch) Console.Write("прізвище");
+                    if (surnameMatch && categoryMatch) Console.Write("; ");
+                    if (categoryMatch) Console.Write("категорія");
+                    Console.WriteLine();
                     foundCount++;
                 }
             }
@@ -421,9 +430,14 @@ namespace FitnessClubApp
 
         static string ReadOptionalText(string prompt, string currentValue)
         {
-            Console.Write("{0} [{1}]: ", prompt, currentValue);
-            string input = Console.ReadLine() ?? "";
-            return input.Trim().Length == 0 ? currentValue : input.Trim();
+            while (true)
+            {
+                Console.Write("{0} [{1}]: ", prompt, currentValue);
+                string input = Normalize(Console.ReadLine() ?? "");
+                if (input.Length == 0) return currentValue;
+                if (input.Length <= 40 && LooksLikeName(input)) return input;
+                Console.WriteLine("Введіть щонайменше дві літери; дозволені пробіли, дефіс і апостроф.");
+            }
         }
 
         static int ReadOptionalInt(string prompt, int currentValue, int min, int max)
@@ -620,18 +634,67 @@ namespace FitnessClubApp
             Console.WriteLine("Додано 6 демонстраційних абонементів.");
         }
 
+        static string Normalize(string input)
+        {
+            if (input == null) return "";
+            string result = input.Replace('\t', ' ').Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        static bool LooksLikeName(string value)
+        {
+            if (value == null || value.Length < 2) return false;
+            int letterCount = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c)) letterCount++;
+                else if (c != ' ' && c != '-' && c != '\'' && c != '’') return false;
+            }
+            return letterCount >= 2;
+        }
+
+        static string Fit(string value, int width)
+        {
+            value = value ?? "";
+            if (width <= 0) return "";
+            if (value.Length <= width) return value.PadRight(width);
+            if (width <= 3) return value.Substring(0, width);
+            return value.Substring(0, width - 3) + "...";
+        }
+
+        static bool TextMatches(string value, string query, bool startsWith)
+        {
+            string normalizedValue = Normalize(value);
+            string normalizedQuery = Normalize(query);
+            if (startsWith)
+                return normalizedValue.StartsWith(normalizedQuery, StringComparison.OrdinalIgnoreCase);
+            return normalizedValue.IndexOf(normalizedQuery, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        static string ReadSearchQuery(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine() ?? "");
+                if (value.Length > 0 && value.Length <= 60) return value;
+                Console.WriteLine("Запит має містити від 1 до 60 символів.");
+            }
+        }
+
         static string ReadText(string prompt)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string value = (Console.ReadLine() ?? "").Trim();
-                if (value.Length > 0)
-                {
-                    return value;
-                }
-
-                Console.WriteLine("Помилка: поле не може бути порожнім.");
+                string value = Normalize(Console.ReadLine() ?? "");
+                if (value.Length >= 2 && value.Length <= 40 && LooksLikeName(value)) return value;
+                Console.WriteLine("Введіть щонайменше дві літери; дозволені пробіли, дефіс і апостроф.");
             }
         }
 
@@ -786,7 +849,7 @@ namespace FitnessClubApp
             Console.WriteLine("{0,5} {1,-28} {2}", "Код", "Назва", "Стан");
             for (int i = 0; i < categoryCount; i++)
             {
-                Console.WriteLine("{0,5} {1,-28} {2}", categoryIds[i], categoryNames[i],
+            Console.WriteLine("{0,5} {1} {2}", categoryIds[i], Fit(categoryNames[i], 28),
                     categoryActive[i] ? "активна" : "вимкнена");
             }
         }
@@ -940,7 +1003,7 @@ namespace FitnessClubApp
             for (int i = 0; i < rows; i++)
             {
                 double rowTotal = 0;
-                Console.Write("{0,-22}", categoryNames[i] + (categoryActive[i] ? "" : " (вимк.)"));
+            Console.Write("{0}", Fit(categoryNames[i] + (categoryActive[i] ? "" : " (вимк.)"), 22));
                 for (int j = 0; j < cols; j++)
                 {
                     rowTotal += grid[i, j];
