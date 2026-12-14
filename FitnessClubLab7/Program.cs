@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Text;
 
 namespace FitnessClubApp
@@ -22,7 +21,6 @@ namespace FitnessClubApp
         static bool[] userActive = new bool[UserCapacity];
         static int userCount = 0;
         static int nextUserId = 1;
-        static bool hasUnsavedChanges = false;
 
         static void Main(string[] args)
         {
@@ -40,6 +38,7 @@ namespace FitnessClubApp
             int nextId = 1;
             bool demoDataAdded = false;
 
+            // Зберігаємо попередню вправу лабораторної 9 на масиві double.
             double[] values = new double[100];
             int valueCount = 0;
 
@@ -48,65 +47,272 @@ namespace FitnessClubApp
             int signedInIndex = -1;
             while (running)
             {
-               if (signedInIndex < 0)
-               {
-                   Console.WriteLine("=== Вхід до фітнес-клубу ===");
-                   Console.WriteLine("1 — увійти");
-                   Console.WriteLine("2 — зареєструватися");
-                   Console.WriteLine("0 — вихід"); 
-                   Console.Write("Ваш вибір: ");
-                   string authChoice = Console.ReadLine() ?? "";
-                   if (authChoice == "1") signedInIndex = Login();
-                   else if (authChoice == "2") Register();
-                   else if (authChoice == "0") running = false;
-                   else Console.WriteLine("Немає такого пункту.");
-                   continue;
-               }
-                
+                if (signedInIndex < 0)
+                {
+                    Console.WriteLine("=== Вхід до фітнес-клубу ===");
+                    Console.WriteLine("1 — увійти");
+                    Console.WriteLine("2 — зареєструватися");
+                    Console.WriteLine("0 — вихід");
+                    Console.Write("Ваш вибір: ");
+                    string authChoice = Console.ReadLine() ?? "";
+                    if (authChoice == "1") signedInIndex = Login();
+                    else if (authChoice == "2") Register();
+                    else if (authChoice == "0") running = false;
+                    else Console.WriteLine("Немає такого пункту.");
+                    continue;
+                }
+
                 string currentRole = roles[signedInIndex];
                 ShowMenu(currentRole);
                 Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
                 Console.WriteLine();
-
                 switch (choice)
                 {
-                   case "1": ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                   case "2": FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                   case "3": FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                   case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
-                   case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                   case "6": StudyText(); Pause(); break;
-                   case "7": ChangePassword(signedInIndex); Pause(); break;
-                   case "8": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                   Capacity, ref count, ref nextId, currentRole); Pause(); break;
-                   case "9": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
-                   case "10": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
-                   case "11": ManageCategories(currentRole); Pause(); break;
-                   case "12": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                                             Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;
+                    case "1": ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "2": FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "3": FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
+                    case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "6": StudyText(); Pause(); break;
+                    case "7": ChangePassword(signedInIndex); Pause(); break;
+                    case "8": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                        Capacity, ref count, ref nextId, currentRole); Pause(); break;
+                    case "9": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
+                    case "10": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
+                    case "11": ManageCategories(currentRole); Pause(); break;
+                    case "12": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                        Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;
+                    case "13": ShowCostTable(); Pause(); break;
+                    case "14": ShowPriceTable(); Pause(); break;
+                    case "15": ManageValues(values, ref valueCount, currentRole); break;
+                    case "16": ShowAbout(); Pause(); break;
+                    case "0": signedInIndex = -1; Console.WriteLine("Вихід із облікового запису."); break;
+                    default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
             }
+            Console.WriteLine("До побачення!");
         }
 
         static void ShowMenu(string role)
         {
             Console.WriteLine("=== Фітнес-клуб ===");
             Console.WriteLine("1 — показати всі абонементи");
-            Console.WriteLine("2 — додати абонемент");
-            Console.WriteLine("3 — пошук за текстом (прізвище/категорія)");
-            Console.WriteLine("4 — знайти за діапазоном ціни");
-            Console.WriteLine("5 — змінити абонемент");
-            Console.WriteLine("6 — зведена таблиця за категоріями й місяцями");
-            Console.WriteLine("7 — видалити абонемент");
-            Console.WriteLine("8 — довідник категорій");
-            Console.WriteLine("9 — додати 6 демонстраційних записів");
-            Console.WriteLine("10 — підсумки за абонементами");
-            Console.WriteLine("11 — таблиця вартості за тривалістю");
-            Console.WriteLine("12 — таблиця вартості за місяцями й типами");
-            Console.WriteLine("13 — попередня вправа з масивом double (лабораторна 9)");
-            Console.WriteLine("14 — довідка про програму");
+            Console.WriteLine("2 — пошук за текстом");
+            Console.WriteLine("3 — пошук за діапазоном ціни");
+            Console.WriteLine("4 — зведена таблиця за категоріями й місяцями");
+            Console.WriteLine("5 — підсумки за абонементами");
+            Console.WriteLine("6 — дослід кодів символів і UTF-8");
+            Console.WriteLine("7 — змінити пароль");
+            if (role == "адміністратор")
+            {
+                Console.WriteLine("8 — додати абонемент");
+                Console.WriteLine("9 — змінити абонемент");
+                Console.WriteLine("10 — видалити абонемент");
+                Console.WriteLine("11 — довідник категорій");
+                Console.WriteLine("12 — додати 6 демонстраційних записів");
+                Console.WriteLine("13 — таблиця вартості за тривалістю");
+                Console.WriteLine("14 — таблиця вартості за місяцями й типами");
+                Console.WriteLine("15 — вправа з масивом double");
+                Console.WriteLine("16 — довідка про програму");
+            }
             Console.WriteLine("0 — вихід");
+        }
+
+        static void EnsureInitialAdmin()
+        {
+            if (userCount != 0) return;
+            userIds[0] = nextUserId++;
+            logins[0] = "admin";
+            passwordHashes[0] = PasswordHash("admin123");
+            fullNames[0] = "Адміністратор";
+            roles[0] = "адміністратор";
+            userActive[0] = true;
+            userCount++;
+            Console.WriteLine("Створено початковий обліковий запис адміністратора.");
+            Console.WriteLine("Для першого входу: логін admin, пароль admin123.");
+        }
+
+        static int PasswordHash(string password)
+        {
+            unchecked
+            {
+                int hash = 7;
+                for (int i = 0; i < password.Length; i++)
+                {
+                    hash = hash * 31 + (int)password[i];
+                }
+                return hash;
+            }
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+                if (!char.IsControl(key.KeyChar))
+                {
+                    password += key.KeyChar;
+                    Console.Write("*");
+                }
+            }
+        }
+
+        static string ReadLogin(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine() ?? "");
+                if (value.Length >= 3 && value.Length <= 20) return value;
+                Console.WriteLine("Логін має містити від 3 до 20 символів.");
+            }
+        }
+
+        static void Register()
+        {
+            if (userCount >= UserCapacity)
+            {
+                Console.WriteLine("Сховище користувачів заповнене.");
+                return;
+            }
+            string login = ReadLogin("Новий логін: ");
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLowerInvariant() == login.ToLowerInvariant())
+                {
+                    Console.WriteLine("Такий логін уже зайнятий.");
+                    return;
+                }
+            }
+            string password = ReadPassword("Пароль (не менше 4 символів): ");
+            if (password.Length < 4 || password.Length > 64)
+            {
+                Console.WriteLine("Пароль має містити від 4 до 64 символів.");
+                return;
+            }
+            string fullName = ReadText("Прізвище та ім'я: ");
+            userIds[userCount] = nextUserId++;
+            logins[userCount] = login;
+            passwordHashes[userCount] = PasswordHash(password);
+            fullNames[userCount] = fullName;
+            roles[userCount] = "користувач";
+            userActive[userCount] = true;
+            userCount++;
+            Console.WriteLine("Обліковий запис створено. Увійдіть, використовуючи новий логін.");
+        }
+
+        static int Login()
+        {
+            string login = ReadLogin("Логін: ");
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);
+            for (int i = 0; i < userCount; i++)
+            {
+                if (userActive[i] && logins[i].ToLowerInvariant() == login.ToLowerInvariant()
+                    && passwordHashes[i] == hash)
+                {
+                    Console.WriteLine("Вітаємо, {0} ({1}).", fullNames[i], roles[i]);
+                    return i;
+                }
+            }
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
+        }
+
+        static void ChangePassword(int userIndex)
+        {
+            string current = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(current) != passwordHashes[userIndex])
+            {
+                Console.WriteLine("Поточний пароль неправильний.");
+                return;
+            }
+            string first = ReadPassword("Новий пароль (не менше 4 символів): ");
+            string second = ReadPassword("Повторіть новий пароль: ");
+            if (first.Length < 4 || first.Length > 64)
+            {
+                Console.WriteLine("Пароль має містити від 4 до 64 символів.");
+                return;
+            }
+            if (first != second)
+            {
+                Console.WriteLine("Паролі не збігаються.");
+                return;
+            }
+            passwordHashes[userIndex] = PasswordHash(first);
+            Console.WriteLine("Пароль змінено.");
+        }
+
+        static bool RequireAdmin(string role)
+        {
+            if (role == "адміністратор") return true;
+            Console.WriteLine("Дію дозволено лише адміністратору.");
+            return false;
+        }
+
+        static void StudyText()
+        {
+            Console.Write("Введіть текст для досліду (можна додати емодзі): ");
+            string text = Console.ReadLine() ?? "";
+            PrintCodeTable(text);
+            Console.WriteLine("Unicode-символів: {0}; одиниць UTF-16 у String.Length: {1}; байтів UTF-8: {2}.",
+                CountUnicodeSymbols(text), text.Length, Encoding.UTF8.GetByteCount(text));
+            Console.WriteLine("Приклад однакової кількості символів із різним обсягом UTF-8:");
+            string[] examples = { "ABCD", "АБВГ", "😀😃😄😁" };
+            for (int i = 0; i < examples.Length; i++)
+            {
+                Console.WriteLine("{0} — {1} символи, {2} байтів.", examples[i],
+                    CountUnicodeSymbols(examples[i]), Encoding.UTF8.GetByteCount(examples[i]));
+            }
+            Console.WriteLine("Length рахує кодові одиниці UTF-16; пара сурогатів для емодзі — це один символ Unicode.");
+        }
+
+        static void PrintCodeTable(string text)
+        {
+            Console.WriteLine("{0,-10} {1,-12} {2,12} {3,10}", "Символ", "Код Unicode", "ASCII", "UTF-8 байт");
+            for (int i = 0; i < text.Length; i++)
+            {
+                string symbol = text.Substring(i, 1);
+                int code = text[i];
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    symbol = text.Substring(i, 2);
+                    code = char.ConvertToUtf32(text, i);
+                    i++;
+                }
+                string asciiCode = code <= 127 ? code.ToString() : "не ASCII";
+                Console.WriteLine("{0,-10} U+{1:X4} {2,12} {3,10}", symbol, code, asciiCode,
+                    Encoding.UTF8.GetByteCount(symbol));
+            }
+        }
+
+        static int CountUnicodeSymbols(string text)
+        {
+            int count = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) i++;
+                count++;
+            }
+            return count;
         }
 
         static void ShowAbout()
@@ -121,6 +327,7 @@ namespace FitnessClubApp
             Console.WriteLine("Також можна знайти, змінити та видалити записи за їхнім номером.");
         }
 
+        // Виводить лише заповнені записи, перебираючи масиви до count.
         static void ShowSubscriptions(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -159,6 +366,7 @@ namespace FitnessClubApp
                 durationsMonths[index], prices[index], activeText);
         }
 
+        // Лінійно шукає записи, прізвище яких містить указаний фрагмент тексту.
         static void FindBySurname(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -203,6 +411,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Шукає всі записи, ціна яких входить у заданий числовий діапазон.
         static void FindByPriceRange(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -245,6 +454,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Повертає індекс абонемента за його номером або -1, якщо запису немає.
         static int FindIndexById(int[] ids, int count, int id)
         {
             for (int i = 0; i < count; i++)
@@ -257,9 +467,11 @@ namespace FitnessClubApp
             return -1;
         }
 
+        // Змінює поля вибраного запису; порожній Enter зберігає попереднє значення.
         static void EditSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
-            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count, string role)
         {
+            if (!RequireAdmin(role)) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -296,9 +508,11 @@ namespace FitnessClubApp
                 durationsMonths, prices, isActive, index);
         }
 
+        // Видаляє запис після підтвердження та синхронно зсуває кожен паралельний масив.
         static void DeleteSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
-            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count)
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count, string role)
         {
+            if (!RequireAdmin(role)) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -336,6 +550,7 @@ namespace FitnessClubApp
             Console.WriteLine("Абонемент №{0} видалено. Лишилося записів: {1}.", id, count);
         }
 
+        // За один прохід обчислює кількість записів, підсумок теми, min/max і середню ціну.
         static void CalculateSummary(int[] ids, double[] prices, DateTime[] startDates,
             int[] durationsMonths, bool[] isActive, int count, out int recordCount,
             out int expiringCount, out double maximumPrice, out int maximumId,
@@ -503,10 +718,12 @@ namespace FitnessClubApp
             }
         }
 
+        // Перевіряє місткість, збирає кожне поле окремо й передає готовий запис на збереження.
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
-            int capacity, ref int count, ref int nextId)
+            int capacity, ref int count, ref int nextId, string role)
         {
+            if (!RequireAdmin(role)) return;
             if (count >= capacity)
             {
                 Console.WriteLine("Сховище заповнене. Новий абонемент додати не можна.");
@@ -540,6 +757,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Записує усі паралельні поля в один індекс і лише після цього збільшує лічильник.
         static bool StoreSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string surname, int typeId,
@@ -564,10 +782,12 @@ namespace FitnessClubApp
             return true;
         }
 
+        // Додає шість прикладів без введення з клавіатури; дати рахуються від сьогодні.
         static void FillSampleData(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
-            int capacity, ref int count, ref int nextId, ref bool demoDataAdded)
+            int capacity, ref int count, ref int nextId, ref bool demoDataAdded, string role)
         {
+            if (!RequireAdmin(role)) return;
             if (demoDataAdded)
             {
                 Console.WriteLine("Демонстраційні записи вже додані.");
@@ -797,8 +1017,9 @@ namespace FitnessClubApp
             return true;
         }
 
-        static void ManageCategories()
+        static void ManageCategories(string role)
         {
+            if (!RequireAdmin(role)) return;
             bool running = true;
             while (running)
             {
@@ -810,8 +1031,8 @@ namespace FitnessClubApp
                 Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
                 if (choice == "1") ListCategories();
-                else if (choice == "2") AddCategory();
-                else if (choice == "3") DisableCategory();
+                else if (choice == "2") AddCategory(role);
+                else if (choice == "3") DisableCategory(role);
                 else if (choice == "0") running = false;
                 else Console.WriteLine("Немає такого пункту.");
             }
@@ -832,8 +1053,9 @@ namespace FitnessClubApp
             }
         }
 
-        static void AddCategory()
+        static void AddCategory(string role)
         {
+            if (!RequireAdmin(role)) return;
             if (categoryCount >= CategoryCapacity)
             {
                 Console.WriteLine("Довідник заповнений.");
@@ -850,8 +1072,9 @@ namespace FitnessClubApp
             }
         }
 
-        static void DisableCategory()
+        static void DisableCategory(string role)
         {
+            if (!RequireAdmin(role)) return;
             if (categoryCount == 0)
             {
                 Console.WriteLine("Довідник порожній.");
@@ -945,6 +1168,7 @@ namespace FitnessClubApp
             return fallback;
         }
 
+        // Єдиний метод будує 12-місячну сітку: кількість записів або суму їхніх цін.
         static double[,] BuildGrid(int[] typeIds, DateTime[] startDates, double[] prices,
             int count, bool sumPrices)
         {
@@ -1086,8 +1310,9 @@ namespace FitnessClubApp
             Console.WriteLine("{0,16:F2}", grandTotal);
         }
 
-        static void ManageValues(double[] values, ref int count)
+        static void ManageValues(double[] values, ref int count, string role)
         {
+            if (!RequireAdmin(role)) return;
             bool managing = true;
             while (managing)
             {
