@@ -41,7 +41,6 @@ namespace FitnessClubApp
             int nextId = 1;
             bool demoDataAdded = false;
 
-            // Зберігаємо попередню вправу лабораторної 9 на масиві double.
             double[] values = new double[100];
             int valueCount = 0;
 
@@ -410,7 +409,8 @@ namespace FitnessClubApp
                         continue;
                     }
                     if (!DateTime.TryParseExact(parts[3], "dd.MM.yyyy", CultureInfo.InvariantCulture,
-                        DateTimeStyles.None, out startDate))
+                        DateTimeStyles.None, out startDate)
+                        || startDate > DateTime.MaxValue.AddMonths(-60))
                     {
                         errors[rejected++] = "Рядок " + (i + 1) + ": дата має формат дд.мм.рррр і повинна існувати.";
                         continue;
@@ -694,7 +694,7 @@ namespace FitnessClubApp
                 {
                     if (lines[i].Trim().Length == 0) continue;
                     string[] parts = lines[i].Split(';');
-                       if (parts.Length != 7)
+                    if (parts.Length != 7)
                     {
                         rowErrors[invalidRows++] = "Рядок " + (i + 1) + ": очікується 7 полів.";
                         continue;
@@ -708,11 +708,26 @@ namespace FitnessClubApp
                     if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id)
                         || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out categoryId)
                         || !DateTime.TryParseExact(parts[3], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate)
+                        || startDate > DateTime.MaxValue.AddMonths(-60)
                         || !int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out months)
                         || !double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out price)
                         || !bool.TryParse(parts[6], out active)
                         || id <= 0 || parts[1].Length == 0 || months < 1 || months > 60
-                        || double.IsNaN(price) || double.IsInfinity(price) || price <= 0) continue;
+                        || double.IsNaN(price) || double.IsInfinity(price) || price <= 0)
+                    {
+                        rowErrors[invalidRows++] = "Рядок " + (i + 1) + ": неправильний код, дата або значення поля.";
+                        continue;
+                    }
+                    if (FindIndexById(ids, count, id) >= 0)
+                    {
+                        rowErrors[invalidRows++] = "Рядок " + (i + 1) + ": код запису повторюється.";
+                        continue;
+                    }
+                    if (count >= capacity)
+                    {
+                        overflowRows++;
+                        continue;
+                    }
                     ids[count] = id;
                     clientSurnames[count] = parts[1];
                     typeIds[count] = categoryId;
@@ -724,6 +739,9 @@ namespace FitnessClubApp
                     if (id < int.MaxValue && nextId <= id) nextId = id + 1;
                 }
                 Console.WriteLine("Завантажено абонементів: {0}.", count);
+                Console.WriteLine("Пропущено некоректних рядків: {0}.", invalidRows);
+                Console.WriteLine("Не вмістилися у сховище: {0}.", overflowRows);
+                for (int i = 0; i < invalidRows; i++) Console.WriteLine(rowErrors[i]);
                 return true;
             }
             catch (IOException error)
@@ -959,7 +977,6 @@ namespace FitnessClubApp
             Console.WriteLine("Також можна знайти, змінити та видалити записи за їхнім номером.");
         }
 
-        // Виводить лише заповнені записи, перебираючи масиви до count.
         static void ShowSubscriptions(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -998,7 +1015,6 @@ namespace FitnessClubApp
                 durationsMonths[index], prices[index], activeText);
         }
 
-        // Лінійно шукає записи, прізвище яких містить указаний фрагмент тексту.
         static void FindBySurname(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -1043,7 +1059,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Шукає всі записи, ціна яких входить у заданий числовий діапазон.
         static void FindByPriceRange(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -1086,7 +1101,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Повертає індекс абонемента за його номером або -1, якщо запису немає.
         static int FindIndexById(int[] ids, int count, int id)
         {
             for (int i = 0; i < count; i++)
@@ -1099,7 +1113,6 @@ namespace FitnessClubApp
             return -1;
         }
 
-        // Змінює поля вибраного запису; порожній Enter зберігає попереднє значення.
         static void EditSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count, string role)
         {
@@ -1141,7 +1154,6 @@ namespace FitnessClubApp
                 durationsMonths, prices, isActive, index);
         }
 
-        // Видаляє запис після підтвердження та синхронно зсуває кожен паралельний масив.
         static void DeleteSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count, string role)
         {
@@ -1184,7 +1196,6 @@ namespace FitnessClubApp
             Console.WriteLine("Абонемент №{0} видалено. Лишилося записів: {1}.", id, count);
         }
 
-        // За один прохід обчислює кількість записів, підсумок теми, min/max і середню ціну.
         static void CalculateSummary(int[] ids, double[] prices, DateTime[] startDates,
             int[] durationsMonths, bool[] isActive, int count, out int recordCount,
             out int expiringCount, out double maximumPrice, out int maximumId,
@@ -1352,7 +1363,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Перевіряє місткість, збирає кожне поле окремо й передає готовий запис на збереження.
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string role)
@@ -1392,7 +1402,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Записує усі паралельні поля в один індекс і лише після цього збільшує лічильник.
         static bool StoreSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string surname, int typeId,
@@ -1806,7 +1815,6 @@ namespace FitnessClubApp
             return fallback;
         }
 
-        // Єдиний метод будує 12-місячну сітку: кількість записів або суму їхніх цін.
         static double[,] BuildGrid(int[] typeIds, DateTime[] startDates, double[] prices,
             int count, bool sumPrices)
         {
