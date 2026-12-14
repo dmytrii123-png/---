@@ -38,11 +38,11 @@ namespace FitnessClubApp
             int nextId = 1;
             bool demoDataAdded = false;
 
-            // Зберігаємо попередню вправу лабораторної 9 на масиві double.
+           
             double[] values = new double[100];
             int valueCount = 0;
 
-            EnsureInitialAdmin();
+           
             bool running = true;
             int signedInIndex = -1;
             while (running)
@@ -75,22 +75,39 @@ namespace FitnessClubApp
                     case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
                     case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
                     case "6": StudyText(); Pause(); break;
-                    case "7": ChangePassword(signedInIndex); Pause(); break;
-                    case "8": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                        Capacity, ref count, ref nextId, currentRole); Pause(); break;
-                    case "9": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
-                    case "10": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
-                    case "11": ManageCategories(currentRole); Pause(); break;
-                    case "12": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                        Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;
-                    case "13": ShowCostTable(); Pause(); break;
-                    case "14": ShowPriceTable(); Pause(); break;
-                    case "15": ManageValues(values, ref valueCount, currentRole); break;
-                    case "16": ShowAbout(); Pause(); break;
+                    case "7": if (currentRole == "адміністратор")
+                            SaveAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+                        else ChangePassword(signedInIndex);
+                        Pause(); break;
+                     case "8":
+                       LoadAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices,
+                          isActive, Capacity, ref count, ref nextId, ref demoDataAdded, false, ref signedInIndex, currentRole);
+                        Pause();
+                        break;
+                    case "9": ChangePassword(signedInIndex); Pause(); break;
+                    case "10": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                         Capacity, ref count, ref nextId, currentRole); Pause(); break;
+                    case "11": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
+                    case "12": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
+                    case "13": ManageCategories(currentRole); Pause(); break;
+                    case "14": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                         Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;   
+                    case "15": ShowCostTable(); Pause(); break;
+                    case "16": ShowPriceTable(); Pause(); break;
+                    case "17": ManageValues(values, ref valueCount, currentRole); break;
+                    case "18": ShowAbout(); Pause(); break;
                     case "0": signedInIndex = -1; Console.WriteLine("Вихід із облікового запису."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
             }
+            if (hasUnsavedChanges)
+            {
+                Console.Write("Є незбережені зміни. Зберегти перед виходом? (так/ні): ");
+                string answer = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+                if (answer == "так" || answer == "т")
+                    SaveAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+            }
+            
             Console.WriteLine("До побачення!");
         }
 
