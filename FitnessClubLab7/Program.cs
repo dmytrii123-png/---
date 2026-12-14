@@ -687,6 +687,9 @@ namespace FitnessClubApp
                 string[] lines = File.ReadAllLines(path, Encoding.UTF8);
                 count = 0;
                 nextId = 1;
+                int invalidRows = 0;
+                int overflowRows = 0;
+                string[] rowErrors = new string[lines.Length];
                 for (int i = 0; i < lines.Length; i++)
                 {
                     if (lines[i].Trim().Length == 0) continue;
