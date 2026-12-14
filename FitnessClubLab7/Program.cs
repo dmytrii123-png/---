@@ -71,76 +71,25 @@ namespace FitnessClubApp
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
-                        Pause();
-                        break;
-                    case "2":
-                        AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                            Capacity, ref count, ref nextId);
-                        Pause();
-                        break;
-                    case "3":
-                        FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
-                        Pause();
-                        break;
-                    case "4":
-                        FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
-                        Pause();
-                        break;
-                    case "5":
-                        EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
-                        Pause();
-                        break;
-                    case "6":
-                        ShowPivotTable(typeIds, startDates, prices, count);
-                        Pause();
-                        break;
-                    case "7":
-                        DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count);
-                        Pause();
-                        break;
-                    case "8":
-                        ManageCategories();
-                        Pause();
-                        break;
-                    case "9":
-                        FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                            Capacity, ref count, ref nextId, ref demoDataAdded);
-                        Pause();
-                        break;
-                    case "10":
-                        ShowSummary(ids, startDates, durationsMonths, prices, isActive, count);
-                        Pause();
-                        break;
-                    case "11":
-                        ShowCostTable();
-                        Pause();
-                        break;
-                    case "12":
-                        ShowPriceTable();
-                        Pause();
-                        break;
-                    case "13":
-                        ManageValues(values, ref valueCount);
-                        break;
-                    case "14":
-                        ShowAbout();
-                        Pause();
-                        break;
-                    case "0":
-                        running = false;
-                        Console.WriteLine("До побачення!");
-                        break;
-                    default:
-                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                   case "1": ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                   case "2": FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                   case "3": FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                   case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
+                   case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                   case "6": StudyText(); Pause(); break;
+                   case "7": ChangePassword(signedInIndex); Pause(); break;
+                   case "8": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                   Capacity, ref count, ref nextId, currentRole); Pause(); break;
+                   case "9": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
+                   case "10": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
+                   case "11": ManageCategories(currentRole); Pause(); break;
+                   case "12": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                                             Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;
                 }
             }
         }
 
-        static void ShowMenu()
+        static void ShowMenu(string role)
         {
             Console.WriteLine("=== Фітнес-клуб ===");
             Console.WriteLine("1 — показати всі абонементи");
