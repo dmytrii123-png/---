@@ -23,6 +23,7 @@ namespace FitnessClubApp
         static int userCount = 0;
         static int nextUserId = 1;
         static bool hasUnsavedChanges = false;
+        const string CsvSeparator = ",";
 
         static void Main(string[] args)
         {
@@ -73,10 +74,7 @@ namespace FitnessClubApp
                 Console.WriteLine();
                 switch (choice)
                 {
-                    case "1": ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                    case "2": FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                    case "3": FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
-                    case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
+                    use(); break;
                     case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
                     case "6": StudyText(); Pause(); break;
                     case "7":
@@ -90,18 +88,21 @@ namespace FitnessClubApp
                             isActive, Capacity, ref count, ref nextId, ref demoDataAdded, false, ref signedInIndex, currentRole);
                         Pause();
                         break;
-                    case "9": ChangePassword(signedInIndex); Pause(); break;
-                    case "10": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                    case "9": ExportCsv(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
+                    case "10": ImportCsv(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
                         Capacity, ref count, ref nextId, currentRole); Pause(); break;
-                    case "11": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
-                    case "12": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
-                    case "13": ManageCategories(currentRole); Pause(); break;
-                    case "14": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                    case "11": ChangePassword(signedInIndex); Pause(); break;
+                    case "12": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
+                        Capacity, ref count, ref nextId, currentRole); Pause(); break;
+                    case "13": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
+                    case "14": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
+                    case "15": ManageCategories(currentRole); Pause(); break;
+                    case "16": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
                         Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;
-                    case "15": ShowCostTable(); Pause(); break;
-                    case "16": ShowPriceTable(); Pause(); break;
-                    case "17": ManageValues(values, ref valueCount, currentRole); break;
-                    case "18": ShowAbout(); Pause(); break;
+                    case "17": ShowCostTable(); Pause(); break;
+                    case "18": ShowPriceTable(); Pause(); break;
+                    case "19": ManageValues(values, ref valueCount, currentRole); break;
+                    case "20": ShowAbout(); Pause(); break;
                     case "0": signedInIndex = -1; Console.WriteLine("Вихід із облікового запису."); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
