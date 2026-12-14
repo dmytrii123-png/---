@@ -41,6 +41,7 @@ namespace FitnessClubApp
             int nextId = 1;
             bool demoDataAdded = false;
 
+            // Зберігаємо попередню вправу лабораторної 9 на масиві double.
             double[] values = new double[100];
             int valueCount = 0;
 
@@ -74,7 +75,10 @@ namespace FitnessClubApp
                 Console.WriteLine();
                 switch (choice)
                 {
-                    use(); break;
+                    case "1": ShowSubscriptions(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "2": FindBySurname(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "3": FindByPriceRange(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count); Pause(); break;
+                    case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
                     case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
                     case "6": StudyText(); Pause(); break;
                     case "7":
@@ -119,7 +123,7 @@ namespace FitnessClubApp
 
         static void ShowMenu(string role)
         {
-             Console.WriteLine("=== Фітнес-клуб ===");
+            Console.WriteLine("=== Фітнес-клуб ===");
             Console.WriteLine("1 — показати всі абонементи");
             Console.WriteLine("2 — пошук за текстом");
             Console.WriteLine("3 — пошук за діапазоном ціни");
@@ -179,6 +183,310 @@ namespace FitnessClubApp
             catch (UnauthorizedAccessException error)
             {
                 Console.WriteLine("Немає дозволу на запис файлів: {0}", error.Message);
+            }
+        }
+
+        static string EscapeCsv(string value)
+        {
+            if (value == null) return "";
+            bool needsQuotes = value.Contains(CsvSeparator)
+                || value.Contains("\"") || value.Contains("\n") || value.Contains("\r");
+            if (!needsQuotes) return value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        static void ExportCsv(int[] ids, string[] clientSurnames, int[] typeIds,
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
+            int count, string role)
+        {
+            if (!RequireAdmin(role)) return;
+            string path = PathTo("records.csv");
+            string[] lines = new string[count + 1];
+            lines[0] = string.Join(CsvSeparator,
+                "Код", "Прізвище клієнта", "Код категорії", "Дата початку",
+                "Тривалість (міс.)", "Ціна (грн)", "Активний");
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(CsvSeparator,
+                    ids[i].ToString(CultureInfo.InvariantCulture),
+                    EscapeCsv(clientSurnames[i]),
+                    typeIds[i].ToString(CultureInfo.InvariantCulture),
+                    startDates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                    durationsMonths[i].ToString(CultureInfo.InvariantCulture),
+                    prices[i].ToString("F2", CultureInfo.InvariantCulture),
+                    isActive[i].ToString());
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine("Експортовано записів: {0}.", count);
+                Console.WriteLine("Файл: {0}", path);
+            }
+            catch (DirectoryNotFoundException error)
+            {
+                Console.WriteLine("Папку для CSV не знайдено: {0}", error.Message);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Console.WriteLine("Немає прав записати CSV: {0}", error.Message);
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine("Не вдалося записати CSV. Перевірте, чи файл не відкритий в Excel: {0}", error.Message);
+            }
+        }
+
+        static bool TryParseCsvLine(string line, out string[] fields, out string error)
+        {
+            fields = new string[20];
+            error = "";
+            int fieldCount = 0;
+            bool inQuotes = false;
+            bool afterQuote = false;
+            StringBuilder field = new StringBuilder();
+
+            for (int i = 0; i < line.Length; i++)
+            {
+                char current = line[i];
+                if (inQuotes)
+                {
+                    if (current == '"')
+                    {
+                        if (i + 1 < line.Length && line[i + 1] == '"')
+                        {
+                            field.Append('"');
+                            i++;
+                        }
+                        else
+                        {
+                            inQuotes = false;
+                            afterQuote = true;
+                        }
+                    }
+                    else field.Append(current);
+                    continue;
+                }
+
+                if (afterQuote)
+                {
+                    if (current != CsvSeparator[0])
+                    {
+                        error = "після закривальних лапок очікувався роздільник";
+                        return false;
+                    }
+                    if (fieldCount >= fields.Length)
+                    {
+                        error = "занадто багато полів";
+                        return false;
+                    }
+                    fields[fieldCount++] = field.ToString();
+                    field.Clear();
+                    afterQuote = false;
+                    continue;
+                }
+
+                if (current == CsvSeparator[0])
+                {
+                    if (fieldCount >= fields.Length)
+                    {
+                        error = "занадто багато полів";
+                        return false;
+                    }
+                    fields[fieldCount++] = field.ToString();
+                    field.Clear();
+                }
+                else if (current == '"')
+                {
+                    if (field.Length != 0)
+                    {
+                        error = "лапки мають стояти на початку поля";
+                        return false;
+                    }
+                    inQuotes = true;
+                }
+                else field.Append(current);
+            }
+
+            if (inQuotes)
+            {
+                error = "не закрито лапки";
+                return false;
+            }
+            if (fieldCount >= fields.Length)
+            {
+                error = "занадто багато полів";
+                return false;
+            }
+            fields[fieldCount++] = field.ToString();
+            string[] result = new string[fieldCount];
+            for (int i = 0; i < fieldCount; i++) result[i] = fields[i];
+            fields = result;
+            return true;
+        }
+
+        static void ImportCsv(int[] ids, string[] clientSurnames, int[] typeIds,
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
+            int capacity, ref int count, ref int nextId, string role)
+        {
+            if (!RequireAdmin(role)) return;
+            Console.WriteLine("1 — додати рядки до наявних записів");
+            Console.WriteLine("2 — замінити всі записи даними CSV");
+            Console.Write("Оберіть спосіб імпорту: ");
+            string choice = (Console.ReadLine() ?? "").Trim();
+            if (choice != "1" && choice != "2")
+            {
+                Console.WriteLine("Імпорт скасовано: оберіть 1 або 2.");
+                return;
+            }
+
+            string path = PathTo("records.csv");
+            try
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                int firstDataLine = 0;
+                if (lines.Length > 0)
+                {
+                    string[] first = lines[0].Split(CsvSeparator[0]);
+                    int ignoredId;
+                    if (!int.TryParse(first[0].Trim('"'), NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out ignoredId)) firstDataLine = 1;
+                }
+
+                if (choice == "2")
+                {
+                    count = 0;
+                    nextId = 1;
+                }
+
+                int accepted = 0;
+                int rejected = 0;
+                int outsideCapacity = 0;
+                int reassignedIds = 0;
+                int dataRows = 0;
+                string[] errors = new string[lines.Length];
+
+                for (int i = firstDataLine; i < lines.Length; i++)
+                {
+                    dataRows++;
+                    string[] parts;
+                    string parseError;
+                    if (lines[i].Trim().Length == 0)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": порожній рядок.";
+                        continue;
+                    }
+                    if (!TryParseCsvLine(lines[i], out parts, out parseError))
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": " + parseError + ".";
+                        continue;
+                    }
+                    if (parts.Length != 7)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": полів " + parts.Length + " замість 7.";
+                        continue;
+                    }
+
+                    int id;
+                    int categoryId;
+                    int months;
+                    DateTime startDate;
+                    double price;
+                    bool active;
+                    if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id) || id <= 0)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": код запису не є додатним цілим числом.";
+                        continue;
+                    }
+                    if (parts[1].Trim().Length == 0)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": не вказано прізвище клієнта.";
+                        continue;
+                    }
+                    if (!int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out categoryId)
+                        || categoryId <= 0 || CategoryIndex(categoryId) < 0)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": невідомий код категорії.";
+                        continue;
+                    }
+                    if (!DateTime.TryParseExact(parts[3], "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out startDate))
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": дата має формат дд.мм.рррр і повинна існувати.";
+                        continue;
+                    }
+                    if (!int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out months)
+                        || months < 1 || months > 60)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": тривалість має бути від 1 до 60 місяців.";
+                        continue;
+                    }
+                    if (!double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out price)
+                        || double.IsNaN(price) || double.IsInfinity(price) || price <= 0)
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": ціна має бути додатним числом із крапкою.";
+                        continue;
+                    }
+                    if (!bool.TryParse(parts[6], out active))
+                    {
+                        errors[rejected++] = "Рядок " + (i + 1) + ": статус має бути True або False.";
+                        continue;
+                    }
+
+                    if (count >= capacity)
+                    {
+                        outsideCapacity++;
+                        continue;
+                    }
+                    int storedId = id;
+                    if (FindIndexById(ids, count, storedId) >= 0)
+                    {
+                        while (FindIndexById(ids, count, nextId) >= 0 && nextId < int.MaxValue) nextId++;
+                        if (nextId <= 0 || FindIndexById(ids, count, nextId) >= 0)
+                        {
+                            outsideCapacity++;
+                            continue;
+                        }
+                        storedId = nextId;
+                        reassignedIds++;
+                    }
+
+                    ids[count] = storedId;
+                    clientSurnames[count] = parts[1];
+                    typeIds[count] = categoryId;
+                    startDates[count] = startDate;
+                    durationsMonths[count] = months;
+                    prices[count] = price;
+                    isActive[count] = active;
+                    count++;
+                    accepted++;
+                    if (storedId < int.MaxValue && nextId <= storedId) nextId = storedId + 1;
+                }
+
+                Console.WriteLine("Рядків даних прочитано: {0}.", dataRows);
+                Console.WriteLine("Прийнято: {0}.", accepted);
+                Console.WriteLine("Відкинуто через помилки: {0}.", rejected);
+                Console.WriteLine("Не вмістилися у сховище: {0}.", outsideCapacity);
+                if (reassignedIds > 0)
+                    Console.WriteLine("Повторні коди замінено новими: {0}.", reassignedIds);
+                for (int i = 0; i < rejected; i++) Console.WriteLine(errors[i]);
+                if (accepted > 0 || choice == "2") hasUnsavedChanges = true;
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("CSV-файл не знайдено: {0}", path);
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Папку для CSV не знайдено: {0}", path);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Console.WriteLine("Немає прав прочитати CSV: {0}", error.Message);
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine("Не вдалося прочитати CSV. Можливо, файл відкритий в іншій програмі: {0}", error.Message);
             }
         }
 
@@ -645,6 +953,7 @@ namespace FitnessClubApp
             Console.WriteLine("Також можна знайти, змінити та видалити записи за їхнім номером.");
         }
 
+        // Виводить лише заповнені записи, перебираючи масиви до count.
         static void ShowSubscriptions(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -683,6 +992,7 @@ namespace FitnessClubApp
                 durationsMonths[index], prices[index], activeText);
         }
 
+        // Лінійно шукає записи, прізвище яких містить указаний фрагмент тексту.
         static void FindBySurname(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -727,6 +1037,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Шукає всі записи, ціна яких входить у заданий числовий діапазон.
         static void FindByPriceRange(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -769,6 +1080,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Повертає індекс абонемента за його номером або -1, якщо запису немає.
         static int FindIndexById(int[] ids, int count, int id)
         {
             for (int i = 0; i < count; i++)
@@ -781,6 +1093,7 @@ namespace FitnessClubApp
             return -1;
         }
 
+        // Змінює поля вибраного запису; порожній Enter зберігає попереднє значення.
         static void EditSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count, string role)
         {
@@ -822,6 +1135,7 @@ namespace FitnessClubApp
                 durationsMonths, prices, isActive, index);
         }
 
+        // Видаляє запис після підтвердження та синхронно зсуває кожен паралельний масив.
         static void DeleteSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count, string role)
         {
@@ -864,6 +1178,7 @@ namespace FitnessClubApp
             Console.WriteLine("Абонемент №{0} видалено. Лишилося записів: {1}.", id, count);
         }
 
+        // За один прохід обчислює кількість записів, підсумок теми, min/max і середню ціну.
         static void CalculateSummary(int[] ids, double[] prices, DateTime[] startDates,
             int[] durationsMonths, bool[] isActive, int count, out int recordCount,
             out int expiringCount, out double maximumPrice, out int maximumId,
@@ -1031,6 +1346,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Перевіряє місткість, збирає кожне поле окремо й передає готовий запис на збереження.
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string role)
@@ -1070,6 +1386,7 @@ namespace FitnessClubApp
             }
         }
 
+        // Записує усі паралельні поля в один індекс і лише після цього збільшує лічильник.
         static bool StoreSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string surname, int typeId,
@@ -1094,6 +1411,7 @@ namespace FitnessClubApp
             return true;
         }
 
+        // Додає шість прикладів без введення з клавіатури; дати рахуються від сьогодні.
         static void FillSampleData(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, ref bool demoDataAdded, string role)
@@ -1481,7 +1799,8 @@ namespace FitnessClubApp
             }
             return fallback;
         }
-     
+
+        // Єдиний метод будує 12-місячну сітку: кількість записів або суму їхніх цін.
         static double[,] BuildGrid(int[] typeIds, DateTime[] startDates, double[] prices,
             int count, bool sumPrices)
         {
