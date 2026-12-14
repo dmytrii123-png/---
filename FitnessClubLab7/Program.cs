@@ -13,6 +13,15 @@ namespace FitnessClubApp
         static bool[] categoryActive = new bool[CategoryCapacity];
         static int categoryCount = 0;
         static int nextCategoryId = 1;
+        const int UserCapacity = 50;
+        static int[] userIds = new int[UserCapacity];
+        static string[] logins = new string[UserCapacity];
+        static int[] passwordHashes = new int[UserCapacity];
+        static string[] fullNames = new string[UserCapacity];
+        static string[] roles = new string[UserCapacity];
+        static bool[] userActive = new bool[UserCapacity];
+        static int userCount = 0;
+        static int nextUserId = 1;
         static bool hasUnsavedChanges = false;
 
         static void Main(string[] args)
@@ -34,10 +43,28 @@ namespace FitnessClubApp
             double[] values = new double[100];
             int valueCount = 0;
 
+            EnsureInitialAdmin();
             bool running = true;
+            int signedInIndex = -1;
             while (running)
             {
-                ShowMenu();
+               if (signedInIndex < 0)
+               {
+                   Console.WriteLine("=== Вхід до фітнес-клубу ===");
+                   Console.WriteLine("1 — увійти");
+                   Console.WriteLine("2 — зареєструватися");
+                   Console.WriteLine("0 — вихід"); 
+                   Console.Write("Ваш вибір: ");
+                   string authChoice = Console.ReadLine() ?? "";
+                   if (authChoice == "1") signedInIndex = Login();
+                   else if (authChoice == "2") Register();
+                   else if (authChoice == "0") running = false;
+                   else Console.WriteLine("Немає такого пункту.");
+                   continue;
+               }
+                
+                string currentRole = roles[signedInIndex];
+                ShowMenu(currentRole);
                 Console.Write("Ваш вибір: ");
                 string choice = Console.ReadLine() ?? "";
                 Console.WriteLine();
