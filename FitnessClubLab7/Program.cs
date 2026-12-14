@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace FitnessClubApp
@@ -21,6 +22,7 @@ namespace FitnessClubApp
         static bool[] userActive = new bool[UserCapacity];
         static int userCount = 0;
         static int nextUserId = 1;
+        static bool hasUnsavedChanges = false;
 
         static void Main(string[] args)
         {
@@ -38,13 +40,15 @@ namespace FitnessClubApp
             int nextId = 1;
             bool demoDataAdded = false;
 
-           
             double[] values = new double[100];
             int valueCount = 0;
 
-           
             bool running = true;
             int signedInIndex = -1;
+            PrintDataPaths();
+            LoadAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices,
+                isActive, Capacity, ref count, ref nextId, ref demoDataAdded, true, ref signedInIndex, "");
+            EnsureInitialAdmin();
             while (running)
             {
                 if (signedInIndex < 0)
@@ -75,23 +79,25 @@ namespace FitnessClubApp
                     case "4": ShowPivotTable(typeIds, startDates, prices, count); Pause(); break;
                     case "5": ShowSummary(ids, startDates, durationsMonths, prices, isActive, count); Pause(); break;
                     case "6": StudyText(); Pause(); break;
-                    case "7": if (currentRole == "адміністратор")
+                    case "7":
+                        if (currentRole == "адміністратор")
                             SaveAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
                         else ChangePassword(signedInIndex);
-                        Pause(); break;
-                     case "8":
-                       LoadAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices,
-                          isActive, Capacity, ref count, ref nextId, ref demoDataAdded, false, ref signedInIndex, currentRole);
+                        Pause();
+                        break;
+                    case "8":
+                        LoadAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices,
+                            isActive, Capacity, ref count, ref nextId, ref demoDataAdded, false, ref signedInIndex, currentRole);
                         Pause();
                         break;
                     case "9": ChangePassword(signedInIndex); Pause(); break;
                     case "10": AddSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                         Capacity, ref count, ref nextId, currentRole); Pause(); break;
+                        Capacity, ref count, ref nextId, currentRole); Pause(); break;
                     case "11": EditSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count, currentRole); Pause(); break;
                     case "12": DeleteSubscription(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, ref count, currentRole); Pause(); break;
                     case "13": ManageCategories(currentRole); Pause(); break;
                     case "14": FillSampleData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive,
-                         Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;   
+                        Capacity, ref count, ref nextId, ref demoDataAdded, currentRole); Pause(); break;
                     case "15": ShowCostTable(); Pause(); break;
                     case "16": ShowPriceTable(); Pause(); break;
                     case "17": ManageValues(values, ref valueCount, currentRole); break;
@@ -107,7 +113,6 @@ namespace FitnessClubApp
                 if (answer == "так" || answer == "т")
                     SaveAllData(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
             }
-            
             Console.WriteLine("До побачення!");
         }
 
@@ -120,20 +125,300 @@ namespace FitnessClubApp
             Console.WriteLine("4 — зведена таблиця за категоріями й місяцями");
             Console.WriteLine("5 — підсумки за абонементами");
             Console.WriteLine("6 — дослід кодів символів і UTF-8");
-            Console.WriteLine("7 — змінити пароль");
             if (role == "адміністратор")
             {
-                Console.WriteLine("8 — додати абонемент");
-                Console.WriteLine("9 — змінити абонемент");
-                Console.WriteLine("10 — видалити абонемент");
-                Console.WriteLine("11 — довідник категорій");
-                Console.WriteLine("12 — додати 6 демонстраційних записів");
-                Console.WriteLine("13 — таблиця вартості за тривалістю");
-                Console.WriteLine("14 — таблиця вартості за місяцями й типами");
-                Console.WriteLine("15 — вправа з масивом double");
-                Console.WriteLine("16 — довідка про програму");
+                Console.WriteLine("7 — зберегти всі дані у файли");
+                Console.WriteLine("8 — завантажити всі дані з файлів");
+                Console.WriteLine("9 — змінити пароль");
+                Console.WriteLine("10 — додати абонемент");
+                Console.WriteLine("11 — змінити абонемент");
+                Console.WriteLine("12 — видалити абонемент");
+                Console.WriteLine("13 — довідник категорій");
+                Console.WriteLine("14 — додати 6 демонстраційних записів");
+                Console.WriteLine("15 — таблиця вартості за тривалістю");
+                Console.WriteLine("16 — таблиця вартості за місяцями й типами");
+                Console.WriteLine("17 — вправа з масивом double");
+                Console.WriteLine("18 — довідка про програму");
             }
+            else Console.WriteLine("7 — змінити пароль");
             Console.WriteLine("0 — вихід");
+        }
+
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);
+        }
+
+        static void PrintDataPaths()
+        {
+            Console.WriteLine("Файли даних програми:");
+            Console.WriteLine("Записи: {0}", PathTo("records.txt"));
+            Console.WriteLine("Категорії: {0}", PathTo("categories.txt"));
+            Console.WriteLine("Користувачі: {0}", PathTo("users.txt"));
+        }
+
+        static void SaveAllData(int[] ids, string[] clientSurnames, int[] typeIds,
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
+        {
+            try
+            {
+                SaveCategories();
+                SaveRecords(ids, clientSurnames, typeIds, startDates, durationsMonths, prices, isActive, count);
+                SaveUsers();
+                hasUnsavedChanges = false;
+                Console.WriteLine("Збережено категорій: {0}, абонементів: {1}, користувачів: {2}.",
+                    categoryCount, count, userCount);
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine("Не вдалося зберегти дані: {0}", error.Message);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Console.WriteLine("Немає дозволу на запис файлів: {0}", error.Message);
+            }
+        }
+
+        static void SaveCategories()
+        {
+            string[] lines = new string[categoryCount];
+            for (int i = 0; i < categoryCount; i++)
+            {
+                lines[i] = categoryIds[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + categoryNames[i] + ";" + categoryActive[i].ToString();
+            }
+            File.WriteAllLines(PathTo("categories.txt"), lines, Encoding.UTF8);
+        }
+
+        static void SaveRecords(int[] ids, string[] clientSurnames, int[] typeIds,
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
+        {
+            string[] lines = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = ids[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + clientSurnames[i] + ";"
+                    + typeIds[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + startDates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
+                    + durationsMonths[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + prices[i].ToString("R", CultureInfo.InvariantCulture) + ";"
+                    + isActive[i].ToString();
+            }
+            File.WriteAllLines(PathTo("records.txt"), lines, Encoding.UTF8);
+        }
+
+        static void SaveUsers()
+        {
+            string[] lines = new string[userCount];
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + logins[i] + ";"
+                    + passwordHashes[i].ToString(CultureInfo.InvariantCulture) + ";"
+                    + fullNames[i] + ";"
+                    + roles[i] + ";"
+                    + userActive[i].ToString();
+            }
+            File.WriteAllLines(PathTo("users.txt"), lines, Encoding.UTF8);
+        }
+
+        static void LoadAllData(int[] ids, string[] clientSurnames, int[] typeIds,
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
+            int capacity, ref int count, ref int nextId, ref bool demoDataAdded,
+            bool automatic, ref int signedInIndex, string role)
+        {
+            if (!automatic)
+            {
+                if (!RequireAdmin(role)) return;
+                if (hasUnsavedChanges)
+                {
+                    Console.Write("Є незбережені зміни. Завантаження замінить дані. Продовжити? (так/ні): ");
+                    string answer = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+                    if (answer != "так" && answer != "т")
+                    {
+                        Console.WriteLine("Завантаження скасовано.");
+                        return;
+                    }
+                }
+            }
+
+            bool categoriesLoaded = LoadCategories();
+            bool usersLoaded = LoadUsers();
+            bool recordsLoaded = LoadRecords(ids, clientSurnames, typeIds, startDates,
+                durationsMonths, prices, isActive, capacity, ref count, ref nextId);
+            if (categoriesLoaded && usersLoaded && recordsLoaded)
+            {
+                hasUnsavedChanges = false;
+                demoDataAdded = count > 0;
+                if (!automatic)
+                {
+                    signedInIndex = -1;
+                    EnsureInitialAdmin();
+                }
+                Console.WriteLine("Завантаження завершено: категорії, користувачі, абонементи.");
+            }
+        }
+
+        static bool LoadCategories()
+        {
+            string path = PathTo("categories.txt");
+            if (!File.Exists(path))
+            {
+                categoryCount = 0;
+                nextCategoryId = 1;
+                Console.WriteLine("Файл категорій поки відсутній.");
+                return true;
+            }
+            try
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                categoryCount = 0;
+                nextCategoryId = 1;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Trim().Length == 0) continue;
+                    if (categoryCount == CategoryCapacity) break;
+                    string[] parts = lines[i].Split(';');
+                    int id;
+                    bool active;
+                    if (parts.Length != 3
+                        || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id)
+                        || !bool.TryParse(parts[2], out active)
+                        || id <= 0 || parts[1].Length == 0) continue;
+                    categoryIds[categoryCount] = id;
+                    categoryNames[categoryCount] = parts[1];
+                    categoryActive[categoryCount] = active;
+                    categoryCount++;
+                    if (id < int.MaxValue && nextCategoryId <= id) nextCategoryId = id + 1;
+                }
+                Console.WriteLine("Завантажено категорій: {0}.", categoryCount);
+                return true;
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine("Не вдалося прочитати категорії: {0}", error.Message);
+                return false;
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Console.WriteLine("Немає дозволу прочитати категорії: {0}", error.Message);
+                return false;
+            }
+        }
+
+        static bool LoadUsers()
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                userCount = 0;
+                nextUserId = 1;
+                Console.WriteLine("Файл користувачів поки відсутній.");
+                return true;
+            }
+            try
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                userCount = 0;
+                nextUserId = 1;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Trim().Length == 0) continue;
+                    if (userCount == UserCapacity) break;
+                    string[] parts = lines[i].Split(';');
+                    int id;
+                    int hash;
+                    bool active;
+                    if (parts.Length != 6
+                        || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id)
+                        || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out hash)
+                        || !bool.TryParse(parts[5], out active)
+                        || id <= 0 || parts[1].Length == 0 || parts[3].Length == 0
+                        || (parts[4] != "користувач" && parts[4] != "адміністратор")) continue;
+                    userIds[userCount] = id;
+                    logins[userCount] = parts[1];
+                    passwordHashes[userCount] = hash;
+                    fullNames[userCount] = parts[3];
+                    roles[userCount] = parts[4];
+                    userActive[userCount] = active;
+                    userCount++;
+                    if (id < int.MaxValue && nextUserId <= id) nextUserId = id + 1;
+                }
+                Console.WriteLine("Завантажено користувачів: {0}.", userCount);
+                return true;
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine("Не вдалося прочитати користувачів: {0}", error.Message);
+                return false;
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Console.WriteLine("Немає дозволу прочитати користувачів: {0}", error.Message);
+                return false;
+            }
+        }
+
+        static bool LoadRecords(int[] ids, string[] clientSurnames, int[] typeIds,
+            DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
+            int capacity, ref int count, ref int nextId)
+        {
+            string path = PathTo("records.txt");
+            if (!File.Exists(path))
+            {
+                count = 0;
+                nextId = 1;
+                Console.WriteLine("Файл абонементів поки відсутній.");
+                return true;
+            }
+            try
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                count = 0;
+                nextId = 1;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].Trim().Length == 0) continue;
+                    if (count == capacity) break;
+                    string[] parts = lines[i].Split(';');
+                    int id;
+                    int categoryId;
+                    int months;
+                    DateTime startDate;
+                    double price;
+                    bool active;
+                    if (parts.Length != 7
+                        || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id)
+                        || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out categoryId)
+                        || !DateTime.TryParseExact(parts[3], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate)
+                        || !int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out months)
+                        || !double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out price)
+                        || !bool.TryParse(parts[6], out active)
+                        || id <= 0 || parts[1].Length == 0 || months < 1 || months > 60
+                        || double.IsNaN(price) || double.IsInfinity(price) || price <= 0) continue;
+                    ids[count] = id;
+                    clientSurnames[count] = parts[1];
+                    typeIds[count] = categoryId;
+                    startDates[count] = startDate;
+                    durationsMonths[count] = months;
+                    prices[count] = price;
+                    isActive[count] = active;
+                    count++;
+                    if (id < int.MaxValue && nextId <= id) nextId = id + 1;
+                }
+                Console.WriteLine("Завантажено абонементів: {0}.", count);
+                return true;
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine("Не вдалося прочитати абонементи: {0}", error.Message);
+                return false;
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Console.WriteLine("Немає дозволу прочитати абонементи: {0}", error.Message);
+                return false;
+            }
         }
 
         static void EnsureInitialAdmin()
@@ -146,6 +431,7 @@ namespace FitnessClubApp
             roles[0] = "адміністратор";
             userActive[0] = true;
             userCount++;
+            hasUnsavedChanges = true;
             Console.WriteLine("Створено початковий обліковий запис адміністратора.");
             Console.WriteLine("Для першого входу: логін admin, пароль admin123.");
         }
@@ -198,8 +484,18 @@ namespace FitnessClubApp
             {
                 Console.Write(prompt);
                 string value = Normalize(Console.ReadLine() ?? "");
-                if (value.Length >= 3 && value.Length <= 20) return value;
-                Console.WriteLine("Логін має містити від 3 до 20 символів.");
+                bool validCharacters = true;
+                for (int i = 0; i < value.Length; i++)
+                {
+                    char ch = value[i];
+                    if (!char.IsLetterOrDigit(ch) && ch != '.' && ch != '_' && ch != '-')
+                    {
+                        validCharacters = false;
+                        break;
+                    }
+                }
+                if (value.Length >= 3 && value.Length <= 20 && validCharacters) return value;
+                Console.WriteLine("Логін має містити 3–20 літер, цифр або символів . _ -.");
             }
         }
 
@@ -233,6 +529,7 @@ namespace FitnessClubApp
             roles[userCount] = "користувач";
             userActive[userCount] = true;
             userCount++;
+            hasUnsavedChanges = true;
             Console.WriteLine("Обліковий запис створено. Увійдіть, використовуючи новий логін.");
         }
 
@@ -275,6 +572,7 @@ namespace FitnessClubApp
                 return;
             }
             passwordHashes[userIndex] = PasswordHash(first);
+            hasUnsavedChanges = true;
             Console.WriteLine("Пароль змінено.");
         }
 
@@ -344,7 +642,6 @@ namespace FitnessClubApp
             Console.WriteLine("Також можна знайти, змінити та видалити записи за їхнім номером.");
         }
 
-        // Виводить лише заповнені записи, перебираючи масиви до count.
         static void ShowSubscriptions(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -383,7 +680,6 @@ namespace FitnessClubApp
                 durationsMonths[index], prices[index], activeText);
         }
 
-        // Лінійно шукає записи, прізвище яких містить указаний фрагмент тексту.
         static void FindBySurname(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -428,7 +724,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Шукає всі записи, ціна яких входить у заданий числовий діапазон.
         static void FindByPriceRange(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count)
         {
@@ -471,7 +766,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Повертає індекс абонемента за його номером або -1, якщо запису немає.
         static int FindIndexById(int[] ids, int count, int id)
         {
             for (int i = 0; i < count; i++)
@@ -484,7 +778,6 @@ namespace FitnessClubApp
             return -1;
         }
 
-        // Змінює поля вибраного запису; порожній Enter зберігає попереднє значення.
         static void EditSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, int count, string role)
         {
@@ -520,12 +813,12 @@ namespace FitnessClubApp
             prices[index] = ReadOptionalDouble("Ціна у гривнях", prices[index], 0.01, 1000000);
             isActive[index] = ReadOptionalBool("Абонемент активний (так/ні)", isActive[index]);
 
+            hasUnsavedChanges = true;
             Console.WriteLine("Абонемент №{0} оновлено.", ids[index]);
             PrintSubscriptionRow(ids, clientSurnames, typeIds, startDates,
                 durationsMonths, prices, isActive, index);
         }
 
-        // Видаляє запис після підтвердження та синхронно зсуває кожен паралельний масив.
         static void DeleteSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive, ref int count, string role)
         {
@@ -564,10 +857,10 @@ namespace FitnessClubApp
             }
 
             count--;
+            hasUnsavedChanges = true;
             Console.WriteLine("Абонемент №{0} видалено. Лишилося записів: {1}.", id, count);
         }
 
-        // За один прохід обчислює кількість записів, підсумок теми, min/max і середню ціну.
         static void CalculateSummary(int[] ids, double[] prices, DateTime[] startDates,
             int[] durationsMonths, bool[] isActive, int count, out int recordCount,
             out int expiringCount, out double maximumPrice, out int maximumId,
@@ -735,7 +1028,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Перевіряє місткість, збирає кожне поле окремо й передає готовий запис на збереження.
         static void AddSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string role)
@@ -766,6 +1058,7 @@ namespace FitnessClubApp
 
             if (stored)
             {
+                hasUnsavedChanges = true;
                 Console.WriteLine("Додано абонемент №{0}.", newId);
             }
             else
@@ -774,7 +1067,6 @@ namespace FitnessClubApp
             }
         }
 
-        // Записує усі паралельні поля в один індекс і лише після цього збільшує лічильник.
         static bool StoreSubscription(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, string surname, int typeId,
@@ -799,7 +1091,6 @@ namespace FitnessClubApp
             return true;
         }
 
-        // Додає шість прикладів без введення з клавіатури; дати рахуються від сьогодні.
         static void FillSampleData(int[] ids, string[] clientSurnames, int[] typeIds,
             DateTime[] startDates, int[] durationsMonths, double[] prices, bool[] isActive,
             int capacity, ref int count, ref int nextId, ref bool demoDataAdded, string role)
@@ -846,6 +1137,7 @@ namespace FitnessClubApp
                 capacity, ref count, ref nextId, "Ткаченко", sampleType3, today.AddDays(-29), 1, 900, false, out assignedId);
 
             demoDataAdded = true;
+            hasUnsavedChanges = true;
             Console.WriteLine("Додано 6 демонстраційних абонементів.");
         }
 
@@ -1031,6 +1323,7 @@ namespace FitnessClubApp
             categoryActive[categoryCount] = true;
             categoryCount++;
             nextCategoryId++;
+            hasUnsavedChanges = true;
             return true;
         }
 
@@ -1111,6 +1404,7 @@ namespace FitnessClubApp
                 return;
             }
             categoryActive[index] = false;
+            hasUnsavedChanges = true;
             Console.WriteLine("Категорію вимкнено. Старі записи й далі показують її назву.");
         }
 
@@ -1184,8 +1478,7 @@ namespace FitnessClubApp
             }
             return fallback;
         }
-
-        // Єдиний метод будує 12-місячну сітку: кількість записів або суму їхніх цін.
+     
         static double[,] BuildGrid(int[] typeIds, DateTime[] startDates, double[] prices,
             int count, bool sumPrices)
         {
