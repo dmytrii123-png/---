@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace FitnessClubApp
@@ -12,6 +13,7 @@ namespace FitnessClubApp
         static bool[] categoryActive = new bool[CategoryCapacity];
         static int categoryCount = 0;
         static int nextCategoryId = 1;
+        static bool hasUnsavedChanges = false;
 
         static void Main(string[] args)
         {
