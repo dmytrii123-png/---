@@ -693,16 +693,19 @@ namespace FitnessClubApp
                 for (int i = 0; i < lines.Length; i++)
                 {
                     if (lines[i].Trim().Length == 0) continue;
-                    if (count == capacity) break;
                     string[] parts = lines[i].Split(';');
+                       if (parts.Length != 7)
+                    {
+                        rowErrors[invalidRows++] = "Рядок " + (i + 1) + ": очікується 7 полів.";
+                        continue;
+                    }
                     int id;
                     int categoryId;
                     int months;
                     DateTime startDate;
                     double price;
                     bool active;
-                    if (parts.Length != 7
-                        || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id)
+                    if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out id)
                         || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out categoryId)
                         || !DateTime.TryParseExact(parts[3], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate)
                         || !int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out months)
