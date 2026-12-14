@@ -119,7 +119,7 @@ namespace FitnessClubApp
 
         static void ShowMenu(string role)
         {
-            Console.WriteLine("=== Фітнес-клуб ===");
+             Console.WriteLine("=== Фітнес-клуб ===");
             Console.WriteLine("1 — показати всі абонементи");
             Console.WriteLine("2 — пошук за текстом");
             Console.WriteLine("3 — пошук за діапазоном ціни");
@@ -130,16 +130,18 @@ namespace FitnessClubApp
             {
                 Console.WriteLine("7 — зберегти всі дані у файли");
                 Console.WriteLine("8 — завантажити всі дані з файлів");
-                Console.WriteLine("9 — змінити пароль");
-                Console.WriteLine("10 — додати абонемент");
-                Console.WriteLine("11 — змінити абонемент");
-                Console.WriteLine("12 — видалити абонемент");
-                Console.WriteLine("13 — довідник категорій");
-                Console.WriteLine("14 — додати 6 демонстраційних записів");
-                Console.WriteLine("15 — таблиця вартості за тривалістю");
-                Console.WriteLine("16 — таблиця вартості за місяцями й типами");
-                Console.WriteLine("17 — вправа з масивом double");
-                Console.WriteLine("18 — довідка про програму");
+                Console.WriteLine("9 — експортувати записи у CSV");
+                Console.WriteLine("10 — імпортувати записи з CSV");
+                Console.WriteLine("11 — змінити пароль");
+                Console.WriteLine("12 — додати абонемент");
+                Console.WriteLine("13 — змінити абонемент");
+                Console.WriteLine("14 — видалити абонемент");
+                Console.WriteLine("15 — довідник категорій");
+                Console.WriteLine("16 — додати 6 демонстраційних записів");
+                Console.WriteLine("17 — таблиця вартості за тривалістю");
+                Console.WriteLine("18 — таблиця вартості за місяцями й типами");
+                Console.WriteLine("19 — вправа з масивом double");
+                Console.WriteLine("20 — довідка про програму");
             }
             else Console.WriteLine("7 — змінити пароль");
             Console.WriteLine("0 — вихід");
