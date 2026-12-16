@@ -1962,7 +1962,7 @@ namespace FitnessClubApp
             bool managing = true;
             while (managing)
             {
-                Console.WriteLine("=== Масив double (лабораторна 9) ===");
+                Console.WriteLine("=== Масив double  ===");
                 Console.WriteLine("1 — додати значення");
                 Console.WriteLine("2 — видалити значення за номером");
                 Console.WriteLine("3 — показати значення");
